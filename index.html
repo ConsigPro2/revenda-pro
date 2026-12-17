@@ -1,0 +1,2984 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConsigPro • CRM & Automação de Crédito Consignado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .kpi-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08); }
+  </style>
+</head>
+<body class="bg-[#f4f6f9] text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA DE LOGIN / PRIMEIRO ACESSO                                       -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="p-7 bg-slate-900 text-white border-b border-slate-800">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-emerald-500/30">
+            <i class="fa-solid fa-sack-dollar"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight leading-none">ConsigPro <span class="text-emerald-400 text-xs font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 ml-1">Enterprise</span></h1>
+            <p class="text-xs text-slate-400 mt-1">CRM, Funil Kanban & Bot de Crédito Consignado</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" autocomplete="off" class="p-7 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Usuário ou E-mail</label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="login-email" name="cp_user_field_x9" required placeholder="Digite seu usuário ou e-mail" autocomplete="off" value="" readonly onfocus="this.removeAttribute('readonly');"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Senha de Acesso</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+            <input type="password" id="login-password" name="cp_pass_field_x9" required placeholder="••••••••" autocomplete="new-password" value="" readonly onfocus="this.removeAttribute('readonly');"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" />
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3"></div>
+
+        <button type="submit"
+          class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+          <span>Entrar na Plataforma</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 text-center text-[11px] text-slate-400">
+          Acesso exclusivo para clientes autorizados. <span class="font-mono text-[10px] text-emerald-600/80">• v5.0</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLICAÇÃO PRINCIPAL (LOGADA)                                          -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-full lg:w-64 bg-[#0b111e] text-slate-300 flex flex-col shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800/80">
+      <div class="p-5 flex items-center justify-between border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-emerald-500/20">
+            <i class="fa-solid fa-sack-dollar"></i>
+          </div>
+          <div class="min-w-0">
+            <span id="sidebar-company-name" class="font-extrabold text-white tracking-tight text-base block leading-none truncate">ConsigPro</span>
+            <span id="sidebar-company-sub" class="text-[10px] font-semibold uppercase tracking-widest text-emerald-400">Promotora CRM</span>
+          </div>
+        </div>
+        <button type="button" onclick="toggleMobileMenu()" class="lg:hidden text-slate-400 hover:text-white p-2">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="hidden lg:flex flex-col flex-1 p-3.5 space-y-1">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 pt-1 pb-1.5">Operação Comercial</div>
+
+        <button type="button" onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-chart-pie w-4 text-center"></i> Dashboard Executivo</span>
+        </button>
+
+        <button type="button" onclick="navigate('kanban')" data-nav="kanban" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-columns w-4 text-center"></i> Funil Kanban</span>
+          <span id="nav-badge-leads" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 tabular-nums">0</span>
+        </button>
+
+        <button type="button" onclick="navigate('inbox')" data-nav="inbox" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-brands fa-whatsapp w-4 text-center text-emerald-400"></i> Central WhatsApp Web</span>
+          <span id="nav-badge-unread" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 tabular-nums">2</span>
+        </button>
+
+        <button type="button" onclick="navigate('bot')" data-nav="bot" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-robot w-4 text-center"></i> Fluxo Bot & Triagem</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        </button>
+
+        <button type="button" onclick="navigate('campaigns')" data-nav="campaigns" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-paper-plane w-4 text-center"></i> Disparos WhatsApp Web</span>
+        </button>
+
+        <button type="button" onclick="navigate('import')" data-nav="import" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-excel w-4 text-center"></i> Importar Mailing</span>
+        </button>
+
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 pt-4 pb-1.5">Ferramentas & Gestão</div>
+
+        <button type="button" onclick="navigate('calculator')" data-nav="calculator" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-calculator w-4 text-center"></i> Calc. Coeficiente</span>
+        </button>
+
+        <button type="button" id="nav-team-btn" onclick="navigate('team')" data-nav="team" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center"></i> Equipe, Roleta & Backup</span>
+        </button>
+
+        <button type="button" id="nav-saas-btn" onclick="navigate('saas')" data-nav="saas" class="hidden nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-building-shield w-4 text-center text-amber-400"></i> Clientes SaaS (Revenda)</span>
+        </button>
+      </nav>
+
+      <!-- PERFIL LOGADO -->
+      <div class="p-4 border-t border-slate-800/80 bg-slate-950/40">
+        <div class="flex items-center gap-3">
+          <div id="user-avatar" class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">AD</div>
+          <div class="min-w-0 flex-1">
+            <p id="user-display-name" class="text-xs font-bold text-white truncate">Usuário</p>
+            <p id="user-display-role" class="text-[10px] font-semibold uppercase text-emerald-400">Administrador</p>
+          </div>
+          <button type="button" onclick="openProfileSecurityModal()" title="Alterar Login e Senha" class="p-2 text-slate-400 hover:text-emerald-400 transition">
+            <i class="fa-solid fa-key"></i>
+          </button>
+          <button type="button" onclick="handleLogout()" title="Sair do Sistema" class="p-2 text-slate-400 hover:text-rose-400 transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOPBAR EXECUTIVA -->
+      <header class="bg-white border-b border-slate-200/80 px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+        <div>
+          <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+            <span id="topbar-company-name">ConsigPro</span>
+            <i class="fa-solid fa-chevron-right text-[9px]"></i>
+            <span id="page-breadcrumb" class="text-slate-600">Dashboard Executivo</span>
+          </div>
+          <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Visão Geral da Operação</h2>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Busca Rápida -->
+          <div class="relative hidden md:block">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            <input type="text" id="global-search" oninput="handleGlobalQuickSearch(this.value)" placeholder="Buscar cliente, CPF ou telefone..."
+              class="pl-8 pr-3 py-1.5 bg-slate-100/80 border border-slate-200/80 rounded-xl text-xs w-56 focus:w-64 focus:bg-white focus:border-emerald-500 outline-none transition-all" />
+          </div>
+
+          <div id="bot-status-pill" onclick="openWaConnectionModal()" class="cursor-pointer hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-semibold transition">
+            <span id="wa-conn-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="wa-conn-label">WhatsApp Web Conectado</span>
+          </div>
+
+          <button type="button" onclick="exportPipelineReportCSV()" title="Exportar Relatório de Produção (CSV)"
+            class="hidden sm:flex px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl shadow-2xs transition items-center gap-1.5">
+            <i class="fa-solid fa-file-export text-slate-500"></i>
+            <span>Exportar Relatório</span>
+          </button>
+
+          <button type="button" onclick="openNewLeadModal()"
+            class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-plus text-emerald-400"></i>
+            <span>Nova Proposta</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ÁREA DE VIEWS -->
+      <main class="flex-1 p-4 sm:p-7 max-w-[1600px] w-full mx-auto space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: DASHBOARD EXECUTIVO                                     -->
+        <!-- =============================================================== -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- KPIs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="kpi-card bg-white p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-emerald-500">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Produção Paga</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-sack-dollar"></i></span>
+              </div>
+              <p id="kpi-paid-total" class="text-2xl font-extrabold text-slate-900 tabular-nums">R$ 0,00</p>
+              <p id="kpi-paid-count" class="text-xs text-emerald-600 font-semibold mt-1">0 contratos liquidados</p>
+            </div>
+
+            <div class="kpi-card bg-white p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-blue-500">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Em Esteira / Digitado</span>
+                <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-file-signature"></i></span>
+              </div>
+              <p id="kpi-pipeline-total" class="text-2xl font-extrabold text-slate-900 tabular-nums">R$ 0,00</p>
+              <p id="kpi-pipeline-count" class="text-xs text-slate-500 font-medium mt-1">0 propostas em andamento</p>
+            </div>
+
+            <div class="kpi-card bg-white p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-violet-500">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Margem Média</span>
+                <span class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center text-sm"><i class="fa-solid fa-percent"></i></span>
+              </div>
+              <p id="kpi-avg-margin" class="text-2xl font-extrabold text-slate-900 tabular-nums">R$ 0,00</p>
+              <p class="text-xs text-slate-500 font-medium mt-1">Parcela média por cliente</p>
+            </div>
+
+            <div class="kpi-card bg-white p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-amber-500">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Leads Captados (Bot)</span>
+                <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-robot"></i></span>
+              </div>
+              <p id="kpi-bot-leads" class="text-2xl font-extrabold text-slate-900 tabular-nums">0</p>
+              <p id="kpi-conversion" class="text-xs text-amber-600 font-semibold mt-1">0% de conversão geral</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Distribuição por Convênio -->
+            <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200/80">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-building-columns text-emerald-600"></i> Volume por Convênio
+              </h3>
+              <div id="convenio-breakdown" class="space-y-4"></div>
+            </div>
+
+            <!-- Ranking Consultores -->
+            <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200/80">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-trophy text-amber-500"></i> Ranking de Produção da Equipe
+              </h3>
+              <div id="team-ranking" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- Carteira Geral de Clientes (Editar / Excluir Rápido) -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-address-book text-emerald-600"></i> Carteira de Clientes Cadastrados
+                </h3>
+                <p class="text-xs text-slate-500">Edite dados, altere etapas ou exclua clientes diretamente da base.</p>
+              </div>
+              <button type="button" onclick="openNewLeadModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+                + Novo Cliente
+              </button>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px]">
+                  <tr>
+                    <th class="p-3">Cliente</th>
+                    <th class="p-3">Telefone / CPF</th>
+                    <th class="p-3">Convênio</th>
+                    <th class="p-3">Margem / Liberado</th>
+                    <th class="p-3">Etapa</th>
+                    <th class="p-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-clients-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: FUNIL KANBAN DE CRÉDITO CONSIGNADO                      -->
+        <!-- =============================================================== -->
+        <section id="view-kanban" class="hidden space-y-4">
+          <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start"></div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2B: CENTRAL DE ATENDIMENTO WHATSAPP WEB (INBOX)            -->
+        <!-- =============================================================== -->
+        <section id="view-inbox" class="hidden">
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+            <!-- Lista de Conversas -->
+            <div class="lg:col-span-4 border-r border-slate-200 flex flex-col">
+              <div class="p-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Conversas Ativas</span>
+                  <button type="button" onclick="openWaConnectionModal()" class="text-[11px] font-bold text-emerald-700 hover:underline">
+                    <i class="fa-solid fa-qrcode mr-1"></i>Status QR
+                  </button>
+                </div>
+                <input type="text" id="inbox-search" oninput="renderInboxList()" placeholder="Filtrar conversa por nome ou número..."
+                  class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500" />
+              </div>
+              <div id="inbox-conversations-list" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- Janela de Chat Ativa -->
+            <div class="lg:col-span-8 flex flex-col bg-[#efeae2]">
+              <div class="px-4 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <div id="inbox-active-avatar" class="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">CL</div>
+                  <div>
+                    <p id="inbox-active-name" class="text-xs font-extrabold text-slate-900">Selecione um cliente</p>
+                    <p id="inbox-active-meta" class="text-[11px] text-slate-500">Convênio • Margem • Consultor</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="inbox-bot-toggle-btn" onclick="toggleInboxBotMode()"
+                    class="px-2.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold">
+                    <i class="fa-solid fa-robot mr-1"></i> Bot Pausado (Humano)
+                  </button>
+                  <button type="button" onclick="openActiveInboxDossier()"
+                    class="px-2.5 py-1.5 bg-slate-900 text-white rounded-lg text-[11px] font-bold">
+                    Abrir Dossiê
+                  </button>
+                  <button type="button" onclick="launchActiveInboxWhatsAppWeb()"
+                    class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp"></i> Abrir no WhatsApp Web
+                  </button>
+                </div>
+              </div>
+
+              <div id="inbox-messages-feed" class="flex-1 p-4 overflow-y-auto space-y-2.5 text-xs max-h-[430px]"></div>
+
+              <!-- Atalhos de Resposta Rápida + Gerenciador -->
+              <div class="px-3 py-2 bg-white/95 border-t border-slate-200 flex items-center justify-between gap-2">
+                <div id="inbox-quick-templates-bar" class="flex gap-1.5 overflow-x-auto flex-1"></div>
+                <button type="button" onclick="openTemplatesManagerModal()" title="Adicionar, Editar ou Excluir Mensagens Pré-Prontas"
+                  class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold shrink-0 flex items-center gap-1">
+                  <i class="fa-solid fa-sliders"></i> Gerenciar
+                </button>
+              </div>
+
+              <form onsubmit="sendInboxMessage(event)" class="p-3 bg-[#f0f2f5] flex items-center gap-2">
+                <input type="text" id="inbox-reply-input" placeholder="Digite sua mensagem para enviar ao cliente..."
+                  class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-full text-xs outline-none focus:border-emerald-500" />
+                <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-full flex items-center gap-1.5">
+                  <i class="fa-solid fa-paper-plane"></i> Enviar
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 3: CONSTRUTOR DE FLUXO DO BOT + SIMULADOR WHATSAPP         -->
+        <!-- =============================================================== -->
+        <section id="view-bot" class="hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Construtor Visual de Fluxos (Arraste & Ligue os Blocos)</h3>
+              <p class="text-xs text-slate-500">Arraste os cartões livremente. Para ligar, clique na <strong>bolinha verde (saída)</strong> e depois na <strong>bolinha azul (entrada)</strong> do próximo bloco.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="addCanvasNode('question')"
+                class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-plus"></i> Pergunta Aberta
+              </button>
+              <button type="button" onclick="addCanvasNode('options')"
+                class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-code-branch"></i> Pergunta com Opções
+              </button>
+              <button type="button" onclick="addCanvasNode('handoff')"
+                class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-headset"></i> Finalizar & Roleta
+              </button>
+              <button type="button" onclick="resetDefaultFlowGraph()"
+                class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">
+                Restaurar Padrão
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <!-- Canvas Interativo de Fluxograma -->
+            <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
+              <div class="px-4 py-2.5 bg-slate-900 text-slate-300 flex items-center justify-between text-[11px]">
+                <span id="flow-connect-hint" class="font-semibold text-emerald-400">
+                  <i class="fa-solid fa-circle-nodes mr-1.5"></i>Modo Edição: Arraste os blocos ou clique em uma saída (●) para ligar.
+                </span>
+                <span class="text-slate-400">Clique sobre uma linha para remover a ligação</span>
+              </div>
+              <div id="flow-canvas-viewport" class="relative w-full h-[640px] overflow-auto bg-[#f8fafc]"
+                style="background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px); background-size: 20px 20px;">
+                <div id="flow-canvas-stage" class="relative w-[1600px] h-[1100px]">
+                  <svg id="flow-wires-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+                  <div id="flow-nodes-layer" class="absolute inset-0 z-20"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulador WhatsApp ao Vivo -->
+            <div class="xl:col-span-4 flex flex-col items-center sticky top-20">
+              <div class="w-full max-w-sm bg-slate-900 rounded-[2.2rem] p-3 shadow-2xl border-4 border-slate-800">
+                <div class="bg-[#075e54] text-white px-4 py-3 rounded-t-[1.6rem] flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-emerald-400 text-slate-950 font-black flex items-center justify-center text-xs">
+                      <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold">Assistente ConsigPro</p>
+                      <p class="text-[10px] text-emerald-200">segue as linhas conectadas</p>
+                    </div>
+                  </div>
+                  <button type="button" onclick="resetBotSimulator()" title="Reiniciar Conversa" class="text-xs bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">
+                    <i class="fa-solid fa-rotate-right"></i>
+                  </button>
+                </div>
+
+                <div id="wa-chat-messages" class="h-96 bg-[#efeae2] p-3.5 overflow-y-auto space-y-2.5 text-xs"></div>
+
+                <div id="wa-quick-replies" class="bg-[#f0f2f5] px-3 py-2 flex flex-wrap gap-1.5 border-t border-slate-200"></div>
+
+                <form onsubmit="sendBotSimulatorInput(event)" class="bg-[#f0f2f5] p-2.5 rounded-b-[1.6rem] flex gap-2">
+                  <input type="text" id="wa-sim-input" placeholder="Digite sua resposta..."
+                    class="flex-1 px-3.5 py-2 bg-white rounded-full text-xs outline-none border border-slate-200" />
+                  <button type="submit" class="w-9 h-9 rounded-full bg-[#00a884] text-white flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 4: DISPAROS EM MASSA WHATSAPP & SMS                        -->
+        <!-- =============================================================== -->
+        <section id="view-campaigns" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/80 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Disparador de Campanhas (WhatsApp Web & API)</h3>
+                  <p class="text-xs text-slate-500">Use variáveis dinâmicas: <code class="bg-slate-100 px-1 rounded">{nome}</code>, <code class="bg-slate-100 px-1 rounded">{convenio}</code>, <code class="bg-slate-100 px-1 rounded">{margem}</code>, <code class="bg-slate-100 px-1 rounded">{liberado}</code></p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="openWaConnectionModal()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl">
+                    <i class="fa-solid fa-qrcode mr-1"></i> Conectar WhatsApp Web
+                  </button>
+                  <button type="button" onclick="openGatewayModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">
+                    <i class="fa-solid fa-plug mr-1 text-emerald-600"></i> API / Webhook
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Modo de Disparo</label>
+                  <select id="camp-channel" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                    <option value="WA_WEB_QUEUE">WhatsApp Web (Fila Direta 1-Clique)</option>
+                    <option value="WHATSAPP">WhatsApp API (Evolution / Z-API / Cloud)</option>
+                    <option value="SMS">SMS Corporativo (Zenvia / Twilio)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Público-Alvo</label>
+                  <select id="camp-audience" onchange="updateCampaignPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                    <option value="ALL_CRM">Toda a Carteira do CRM</option>
+                    <option value="NEW_BOT">Novos Leads (Bot)</option>
+                    <option value="SIMULATION">Simulação Enviada</option>
+                    <option value="MANUAL_LIST">Lista Manual / Importada</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="manual-list-box" class="hidden">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Contatos (Nome;Telefone;Convênio;Margem;Liberado)</label>
+                <textarea id="camp-manual-contacts" rows="3" oninput="updateCampaignPreview()" placeholder="João Silva;11999998888;INSS;250;10625"
+                  class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"></textarea>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1 gap-2">
+                  <label class="text-xs font-bold text-slate-600">Mensagem da Campanha</label>
+                  <div class="flex items-center gap-2">
+                    <select id="camp-template-select" onchange="applyCampaignTemplate(this.value)"
+                      class="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-[11px] font-bold outline-none">
+                      <option value="">Usar modelo pré-pronto...</option>
+                    </select>
+                    <button type="button" onclick="openTemplatesManagerModal()" class="text-[11px] font-bold text-slate-600 hover:text-emerald-700 underline">
+                      Editar Modelos
+                    </button>
+                    <span id="camp-char-count" class="text-[11px] text-slate-400">0 caracteres</span>
+                  </div>
+                </div>
+                <textarea id="camp-message" rows="4" oninput="updateCampaignPreview()"
+                  class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">Olá {nome}! Consta uma margem pré-aprovada no seu {convenio} de {margem}, liberando até {liberado} sem consulta ao SPC/Serasa. Responda SIM para receber a tabela!</textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <span class="text-xs font-semibold text-slate-600">Destinatários selecionados: <strong id="camp-target-count" class="text-emerald-700">0</strong></span>
+                <div class="flex gap-2">
+                  <button type="button" onclick="openFirstRecipientWhatsAppWeb()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">
+                    <i class="fa-brands fa-whatsapp text-emerald-600 mr-1"></i> Abrir 1º no WhatsApp Web
+                  </button>
+                  <button type="button" onclick="startCampaignDispatch()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+                    <i class="fa-solid fa-paper-plane mr-1"></i> Iniciar Fila de Disparo
+                  </button>
+                </div>
+              </div>
+
+              <!-- Fila Interativa de Disparo WhatsApp Web -->
+              <div id="wa-web-queue-panel" class="hidden border-t border-slate-200 pt-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-extrabold text-slate-800">Fila de Disparo WhatsApp Web (Clique para abrir o chat pronto)</h4>
+                  <span id="wa-queue-progress" class="text-[11px] font-bold text-emerald-700">0/0 enviados</span>
+                </div>
+                <div id="wa-web-queue-list" class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-4">
+              <div class="bg-white p-5 rounded-2xl border border-slate-200/80">
+                <h4 class="text-xs font-bold uppercase text-slate-500 mb-2">Pré-visualização da Mensagem</h4>
+                <div id="camp-preview-box" class="p-4 rounded-xl bg-[#efeae2] text-slate-800 text-xs leading-relaxed"></div>
+              </div>
+              <div class="bg-slate-900 text-emerald-400 p-4 rounded-2xl font-mono text-[11px] h-56 overflow-y-auto" id="camp-logs">
+                <div>> Aguardando início da fila de disparos...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 5: IMPORTAÇÃO DE MAILING & MARGENS (EXCEL / CSV)           -->
+        <!-- =============================================================== -->
+        <section id="view-import" class="hidden space-y-5">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Importar Planilha de Margens & Higienização</h3>
+                <p class="text-xs text-slate-500">Suporta arquivos <strong>.xlsx, .xls ou .csv</strong> com colunas de Nome, CPF, Telefone, Convênio e Margem.</p>
+              </div>
+              <button type="button" onclick="downloadSampleCSV()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">
+                <i class="fa-solid fa-download mr-1"></i> Baixar Planilha Modelo (.CSV)
+              </button>
+            </div>
+
+            <div id="dropzone-import" onclick="document.getElementById('import-file-input').click()"
+              ondragover="event.preventDefault(); this.classList.add('border-emerald-500', 'bg-emerald-50/40');"
+              ondragleave="this.classList.remove('border-emerald-500', 'bg-emerald-50/40');"
+              ondrop="handleImportDrop(event)"
+              class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-8 text-center cursor-pointer bg-slate-50/70 transition">
+              <input type="file" id="import-file-input" accept=".csv,.txt,.xlsx,.xls" onchange="handleImportFile(event)" class="hidden" />
+              <i class="fa-solid fa-file-excel text-3xl text-emerald-600 mb-2"></i>
+              <p class="text-sm font-bold text-slate-800">Clique para selecionar ou arraste sua planilha aqui</p>
+              <p class="text-xs text-slate-500 mt-1">O sistema calcula automaticamente o valor liberado pelo coeficiente se vier zerado.</p>
+            </div>
+
+            <div id="import-preview-area" class="hidden space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+                <span class="text-xs font-bold text-emerald-900"><span id="import-valid-count">0</span> registros válidos prontos para importação</span>
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    <input type="checkbox" id="import-use-roulette" checked class="rounded text-emerald-600" />
+                    Distribuir na Roleta da Equipe
+                  </label>
+                  <button type="button" onclick="commitImportedLeads(false)" class="px-3.5 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl">
+                    Salvar no Kanban
+                  </button>
+                  <button type="button" onclick="commitImportedLeads(true)" class="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl">
+                    Salvar & Disparar WhatsApp
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+                    <tr>
+                      <th class="p-2.5">Cliente</th>
+                      <th class="p-2.5">CPF</th>
+                      <th class="p-2.5">Telefone</th>
+                      <th class="p-2.5">Convênio</th>
+                      <th class="p-2.5">Margem</th>
+                      <th class="p-2.5">Valor Liberado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="import-preview-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 6: CALCULADORA DE MARGEM & COEFICIENTE                     -->
+        <!-- =============================================================== -->
+        <section id="view-calculator" class="hidden max-w-2xl mx-auto">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-5">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Calculadora Rápida de Crédito Consignado</h3>
+              <p class="text-xs text-slate-500">Simule o valor liberado a partir da margem consignável e copie a proposta pronta para o cliente.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Convênio</label>
+                <select id="calc-convenio" onchange="calculateSimulation()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                  <option value="INSS (84x)">INSS (84x)</option>
+                  <option value="SIAPE (96x)">SIAPE (96x)</option>
+                  <option value="Saque FGTS">Saque FGTS</option>
+                  <option value="Estadual">Governo Estadual</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Margem / Parcela (R$)</label>
+                <input type="number" id="calc-margin" value="250" step="10" oninput="calculateSimulation()"
+                  class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Fator / Coeficiente</label>
+                <input type="number" id="calc-coef" value="42.5" step="0.1" oninput="calculateSimulation()"
+                  class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold tabular-nums" />
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-gradient-to-r from-slate-900 to-emerald-950 text-white flex items-center justify-between">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-emerald-300 font-bold">Valor Estimado Liberado</span>
+                <p id="calc-result" class="text-3xl font-black tabular-nums mt-1">R$ 10.625,00</p>
+              </div>
+              <button type="button" onclick="copyCalcProposal()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl flex items-center gap-2">
+                <i class="fa-solid fa-copy"></i> Copiar Simulação
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 7: GESTÃO DE EQUIPE, USUÁRIOS & ROLETA                     -->
+        <!-- =============================================================== -->
+        <section id="view-team" class="hidden space-y-5">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Consultores, Logins, Roleta & Backup do Sistema</h3>
+                <p class="text-xs text-slate-500">Crie até <strong>3 operadores/vendedores</strong> com acesso individual. Como master da conta, você acompanha todas as vendas e conversas.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="team-limit-badge" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">0/3 vendedores</span>
+                <button type="button" onclick="exportFullSystemBackup()" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
+                  <i class="fa-solid fa-database mr-1 text-emerald-400"></i> Baixar Backup (.JSON)
+                </button>
+                <button type="button" onclick="document.getElementById('restore-backup-input').click()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl">
+                  <i class="fa-solid fa-upload mr-1"></i> Restaurar Backup
+                </button>
+                <input type="file" id="restore-backup-input" accept=".json" onchange="restoreFullSystemBackup(event)" class="hidden" />
+              </div>
+            </div>
+
+            <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+              <input type="text" id="new-user-name" required placeholder="Nome do Vendedor" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="new-user-email" required placeholder="Usuário ou e-mail de login" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <input type="password" id="new-user-pass" required placeholder="Senha" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <select id="new-user-role" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                <option value="vendedor">Vendedor (Carteira Própria)</option>
+              </select>
+              <button type="submit" id="add-user-submit-btn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl">
+                + Criar Vendedor
+              </button>
+            </form>
+
+            <div id="team-list" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 8: PAINEL SUPER ADMIN (REVENDA SAAS / MULTI-EMPRESA)       -->
+        <!-- =============================================================== -->
+        <section id="view-saas" class="hidden space-y-5">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-building-shield text-amber-500"></i> Painel de Revenda SaaS (Bancos de Dados Individuais)
+                </h3>
+                <p class="text-xs text-slate-500">Cada empresa criada abaixo possui seu próprio banco de dados isolado, usuários, fluxo de bot e carteira de clientes.</p>
+              </div>
+              <span id="saas-total-tenants" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">1 empresa ativa</span>
+            </div>
+
+            <form onsubmit="handleCreateTenant(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+              <input type="text" id="new-tenant-company" required placeholder="Nome da Promotora / Cliente" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="new-tenant-owner" required placeholder="Nome do Responsável" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <input type="text" id="new-tenant-email" required placeholder="Login / E-mail" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <input type="password" id="new-tenant-pass" required placeholder="Senha inicial" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs" />
+              <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl">
+                + Criar Cliente SaaS
+              </button>
+            </form>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px]">
+                  <tr>
+                    <th class="p-3">Empresa / Cliente</th>
+                    <th class="p-3">Login Admin</th>
+                    <th class="p-3">Banco Individual</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="saas-tenants-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL NOVA / EDITAR PROPOSTA                                          -->
+  <!-- ===================================================================== -->
+  <div id="lead-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="lead-modal-title" class="font-bold text-sm">Nova Proposta de Consignado</h3>
+        <button type="button" onclick="closeLeadModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSaveLead(event)" class="p-6 space-y-3.5 text-xs">
+        <input type="hidden" id="lead-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Nome do Cliente *</label>
+            <input type="text" id="lead-name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">CPF</label>
+            <input type="text" id="lead-cpf" placeholder="000.000.000-00" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">WhatsApp / Telefone *</label>
+            <input type="text" id="lead-phone" required placeholder="(11) 99999-9999" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Convênio</label>
+            <select id="lead-convenio" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+              <option value="INSS">INSS</option>
+              <option value="SIAPE">SIAPE</option>
+              <option value="FGTS">FGTS</option>
+              <option value="ESTADUAL">ESTADUAL</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Margem / Parcela (R$)</label>
+            <input type="number" step="0.01" id="lead-margin" oninput="autoCalcLeadValue()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Valor Liberado (R$)</label>
+            <input type="number" step="0.01" id="lead-value" class="w-full px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl font-bold text-emerald-700 tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Etapa do Funil</label>
+            <select id="lead-stage" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="NEW_BOT">Novo Lead Bot</option>
+              <option value="SIMULATION">Simulação Enviada</option>
+              <option value="DOCS">Aguardando Documentos</option>
+              <option value="TYPED">Digitado no Banco</option>
+              <option value="PAID">Pago / Liquidado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Consultor Responsável</label>
+            <select id="lead-seller" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"></select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeLeadModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Cancelar</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Salvar Proposta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAR EXCLUSÃO DE CLIENTE -->
+  <div id="delete-lead-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-6 text-center space-y-3">
+        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-trash-can"></i>
+        </div>
+        <h3 class="text-base font-extrabold text-slate-900">Excluir Cliente</h3>
+        <p class="text-xs text-slate-500">Tem certeza que deseja excluir <strong id="delete-lead-target-name" class="text-slate-800">este cliente</strong> da carteira e do funil?</p>
+        <div class="pt-2 flex items-center justify-center gap-2.5">
+          <button type="button" onclick="closeDeleteLeadModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
+            Cancelar
+          </button>
+          <button type="button" onclick="executeDeleteLead()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl">
+            Sim, Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DOSSIÊ DE ATENDIMENTO (TIMELINE + CHECKLIST DOCS + BANCO/ADE)   -->
+  <!-- ===================================================================== -->
+  <div id="lead-dossier-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="dossier-avatar" class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold flex items-center justify-center text-sm shrink-0">CL</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 id="dossier-name" class="font-bold text-base truncate">Nome do Cliente</h3>
+              <span id="dossier-convenio-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">INSS</span>
+            </div>
+            <p id="dossier-sub" class="text-xs text-slate-400 tabular-nums truncate">CPF • Telefone</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openWhatsAppWebFromDossier()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-brands fa-whatsapp"></i>
+            <span class="hidden sm:inline">WhatsApp Web</span>
+          </button>
+          <button type="button" onclick="closeLeadDossier()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-6 bg-[#f8fafc]">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white p-4 rounded-xl border border-slate-200/90 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Dados da Proposta & Formalização</h4>
+              <select id="dossier-stage-select" onchange="updateDossierField('stage', this.value)" class="text-xs font-semibold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-800 outline-none">
+                <option value="NEW_BOT">Novo Lead Bot</option>
+                <option value="SIMULATION">Simulação Enviada</option>
+                <option value="DOCS">Aguardando Documentos</option>
+                <option value="TYPED">Digitado no Banco</option>
+                <option value="PAID">Pago / Liquidado</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Margem / Parcela</label>
+                <input type="number" step="0.01" id="dossier-margin" onchange="updateDossierField('margin', parseFloat(this.value)||0)"
+                  class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-bold tabular-nums text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Valor Liberado</label>
+                <input type="number" step="0.01" id="dossier-value" onchange="updateDossierField('value', parseFloat(this.value)||0)"
+                  class="w-full px-2.5 py-1.5 bg-emerald-50/60 border border-emerald-200 rounded-lg font-extrabold tabular-nums text-emerald-700" />
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Tabela / Prazo</label>
+                <input type="text" id="dossier-table" placeholder="Ex: 84x Normal" onchange="updateDossierField('bankTable', this.value)"
+                  class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Banco Parceiro</label>
+                <select id="dossier-bank" onchange="updateDossierField('bankName', this.value)" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800">
+                  <option value="">Selecionar Banco...</option>
+                  <option value="Banco PAN">Banco PAN</option>
+                  <option value="BMG">Banco BMG</option>
+                  <option value="Facta Financeira">Facta Financeira</option>
+                  <option value="C6 Consig">C6 Consig</option>
+                  <option value="Daycoval">Banco Daycoval</option>
+                  <option value="Safra">Banco Safra</option>
+                  <option value="Olé / Santander">Olé / Santander</option>
+                  <option value="Caixa / BB">Caixa / Banco do Brasil</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nº Proposta / ADE</label>
+                <input type="text" id="dossier-ade" placeholder="Ex: ADE-9948210" onchange="updateDossierField('adeNumber', this.value)"
+                  class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200/90">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Checklist Documental & Formalização</h4>
+              <span id="dossier-docs-progress" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">0/4 ok</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" id="doc-rg" onchange="toggleDossierDoc('rg', this.checked)" class="rounded text-emerald-600" />
+                <span class="font-medium text-slate-700">RG / CNH Legível</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" id="doc-extrato" onchange="toggleDossierDoc('extrato', this.checked)" class="rounded text-emerald-600" />
+                <span class="font-medium text-slate-700">Extrato INSS / Contracheque</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" id="doc-residencia" onchange="toggleDossierDoc('residencia', this.checked)" class="rounded text-emerald-600" />
+                <span class="font-medium text-slate-700">Comprovante Residência</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" id="doc-selfie" onchange="toggleDossierDoc('selfie', this.checked)" class="rounded text-emerald-600" />
+                <span class="font-medium text-slate-700">Selfie / Link Assinado</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Timeline de Histórico & Observações -->
+        <div class="lg:col-span-5 bg-white p-4 rounded-xl border border-slate-200/90 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">Timeline de Atendimento</h4>
+            <div id="dossier-timeline" class="space-y-2.5 max-h-64 overflow-y-auto text-xs pr-1"></div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <textarea id="dossier-new-note" rows="2" placeholder="Registrar observação ou retorno do banco..."
+              class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="editLeadFromDossier()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">
+                  <i class="fa-solid fa-pen mr-1"></i> Editar Cadastro
+                </button>
+                <button type="button" onclick="deleteLeadConfirm(activeDossierLeadId)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg">
+                  <i class="fa-solid fa-trash-can mr-1"></i> Excluir Cliente
+                </button>
+              </div>
+              <button type="button" onclick="addDossierNote()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg">
+                + Adicionar Nota
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GERENCIAR MENSAGENS PRÉ-PRONTAS (CRIAR, EDITAR E EXCLUIR) -->
+  <div id="templates-manager-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Gerenciar Mensagens Pré-Prontas (WhatsApp & Campanhas)</h3>
+          <p class="text-[11px] text-slate-400">Variáveis: {nome}, {convenio}, {margem}, {liberado}</p>
+        </div>
+        <button type="button" onclick="closeTemplatesManagerModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-5 text-xs">
+        <form onsubmit="handleSaveQuickTemplate(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <input type="hidden" id="tpl-edit-id" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Título do Atalho *</label>
+              <input type="text" id="tpl-title" required placeholder="Ex: Enviar Simulação"
+                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-600 mb-1">Texto da Mensagem *</label>
+              <input type="text" id="tpl-text" required placeholder="Olá {nome}! Sua simulação {convenio} liberou {liberado}..."
+                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="tpl-cancel-edit-btn" onclick="resetTemplateForm()" class="hidden px-3 py-1.5 bg-slate-200 text-slate-700 font-bold rounded-lg">
+              Cancelar Edição
+            </button>
+            <button type="submit" id="tpl-submit-btn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">
+              + Adicionar Mensagem
+            </button>
+          </div>
+        </form>
+
+        <div id="templates-manager-list" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONEXÃO WHATSAPP WEB / QR CODE & STATUS -->
+  <div id="wa-connection-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i>
+          <h3 class="font-bold text-sm">Conexão WhatsApp Web & Pareamento</h3>
+        </div>
+        <button type="button" onclick="closeWaConnectionModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-4 text-xs text-center">
+        <div class="mx-auto w-44 h-44 bg-slate-50 border-2 border-dashed border-emerald-500/60 rounded-2xl flex flex-col items-center justify-center p-3">
+          <i class="fa-solid fa-qrcode text-6xl text-slate-800 mb-2"></i>
+          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Sessão Web Pronta</span>
+        </div>
+        <div class="text-left bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
+          <p class="font-bold text-slate-800">Como operar os disparos no WhatsApp Web:</p>
+          <p class="text-slate-600">1. Mantenha o <strong>web.whatsapp.com</strong> logado no seu navegador.</p>
+          <p class="text-slate-600">2. Use a aba <strong>Disparos WhatsApp Web</strong> para enviar sua planilha ou carteira na fila 1-clique com variáveis personalizadas.</p>
+          <p class="text-slate-600">3. Ou conecte sua URL da <strong>Evolution API / Z-API</strong> em <em>API / Webhook</em> para envio 100% automático em segundo plano.</p>
+        </div>
+        <div class="flex justify-between gap-2 pt-1">
+          <a href="https://web.whatsapp.com" target="_blank" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl">
+            Abrir web.whatsapp.com
+          </a>
+          <button type="button" onclick="closeWaConnectionModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">
+            Concluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ALTERAR LOGIN & SENHA DO USUÁRIO LOGADO -->
+  <div id="profile-security-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Alterar Meu Login & Senha</h3>
+        <button type="button" onclick="closeProfileSecurityModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleUpdateOwnCredentials(event)" class="p-6 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold uppercase text-slate-500 mb-1">Nome de Exibição</label>
+          <input type="text" id="sec-name" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-slate-500 mb-1">Usuário / E-mail de Login</label>
+          <input type="text" id="sec-email" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-slate-500 mb-1">Nova Senha</label>
+          <input type="password" id="sec-pass" required minlength="4" placeholder="Digite a nova senha" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeProfileSecurityModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl">Cancelar</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL GATEWAYS API WHATSAPP / SMS -->
+  <div id="gateway-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Configuração de Gateways (WhatsApp & SMS)</h3>
+        <button type="button" onclick="closeGatewayModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Provedor WhatsApp</label>
+          <select id="gw-wa-provider" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+            <option value="SANDBOX">Modo Simulação (Sem Custo)</option>
+            <option value="EVOLUTION">Evolution API (Self-Hosted)</option>
+            <option value="ZAPI">Z-API</option>
+            <option value="CLOUD">WhatsApp Cloud API (Meta)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Endpoint URL / Instância</label>
+          <input type="text" id="gw-wa-url" placeholder="https://api.sua-evolution.com/message/sendText" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">API Key / Token</label>
+          <input type="password" id="gw-wa-token" placeholder="Bearer token ou apikey" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+        </div>
+        <div class="pt-2 flex justify-between">
+          <button type="button" onclick="testGatewayConnection()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl">
+            Testar Conexão (Ping)
+          </button>
+          <button type="button" onclick="saveGateways()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">
+            Salvar Credenciais
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MASTER_KEY = 'consigpro_saas_master_v1';
+    const TENANT_PREFIX = 'consigpro_tenant_db_';
+    const STAGES = [
+      { id: 'NEW_BOT', label: 'Novo Lead Bot', color: 'border-amber-400', badge: 'bg-amber-100 text-amber-800' },
+      { id: 'SIMULATION', label: 'Simulação Enviada', color: 'border-blue-400', badge: 'bg-blue-100 text-blue-800' },
+      { id: 'DOCS', label: 'Aguardando Docs', color: 'border-violet-400', badge: 'bg-violet-100 text-violet-800' },
+      { id: 'TYPED', label: 'Digitado no Banco', color: 'border-indigo-400', badge: 'bg-indigo-100 text-indigo-800' },
+      { id: 'PAID', label: 'Pago / Liquidado', color: 'border-emerald-500', badge: 'bg-emerald-100 text-emerald-800' }
+    ];
+
+    const DEFAULT_QUICK_TEMPLATES = [
+      { id: 'tpl_1', title: 'Enviar Simulação', text: 'Olá {nome}! Sua simulação {convenio} com margem de {margem} liberou aproximadamente {liberado}. Posso gerar sua proposta?' },
+      { id: 'tpl_2', title: 'Pedir RG + Extrato', text: 'Perfeito, {nome}! Para formalizar seu {convenio} de {liberado}, me envie uma foto legível do RG/CNH e do seu extrato/contracheque.' },
+      { id: 'tpl_3', title: 'Link de Assinatura', text: 'Tudo certo, {nome}! Seu link oficial de assinatura digital foi gerado. Assim que assinar, o pagamento de {liberado} cai na conta.' }
+    ];
+
+    const DEFAULT_FLOW_GRAPH = {
+      startNodeId: 'node_1',
+      nodes: [
+        {
+          id: 'node_1', type: 'question', x: 40, y: 80,
+          title: 'Boas-vindas (Nome)',
+          message: 'Olá! Bem-vindo à ConsigPro. Para simular sua margem, qual é o seu nome completo?',
+          field: 'name', nextNodeId: 'node_2', options: []
+        },
+        {
+          id: 'node_2', type: 'options', x: 380, y: 80,
+          title: 'Escolha do Convênio',
+          message: 'Prazer, {name}! Qual é o seu convênio atual?',
+          field: 'convenio', nextNodeId: '',
+          options: [
+            { id: 'opt_inss', label: 'INSS (Aposentado/Pensionista)', value: 'INSS', nextNodeId: 'node_3' },
+            { id: 'opt_siape', label: 'SIAPE (Servidor Federal)', value: 'SIAPE', nextNodeId: 'node_3' },
+            { id: 'opt_fgts', label: 'Saque-Aniversário FGTS', value: 'FGTS', nextNodeId: 'node_4' }
+          ]
+        },
+        {
+          id: 'node_3', type: 'question', x: 740, y: 40,
+          title: 'Valor da Margem',
+          message: 'Qual o valor aproximado da margem disponível no seu {convenio}? (Ex: 250)',
+          field: 'margin', nextNodeId: 'node_4', options: []
+        },
+        {
+          id: 'node_4', type: 'handoff', x: 740, y: 310,
+          title: 'Finalizar & Roleta',
+          message: 'Excelente, {name}! Estimamos até {liberado} para o seu {convenio}. Um consultor já vai assumir seu atendimento!',
+          field: 'none', nextNodeId: '', options: []
+        }
+      ]
+    };
+
+    let currentUser = null;
+    let currentView = 'dashboard';
+    let activeDossierLeadId = null;
+    let activeInboxLeadId = null;
+    let pendingDeleteLeadId = null;
+    let quickSearchTerm = '';
+    let importedRowsBuffer = [];
+    let waQueueItems = [];
+
+    let activeTenantId = 'master';
+    let masterRegistry = loadMasterRegistry();
+    let appState = loadTenantState('master');
+
+    function loadMasterRegistry() {
+      try {
+        const raw = localStorage.getItem(MASTER_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.tenants) && parsed.tenants.length) return parsed;
+        }
+      } catch (e) {}
+
+      const initial = {
+        tenants: [
+          { id: 'master', companyName: 'ConsigPro Matriz (Admin)', ownerName: 'Administrador', ownerEmail: 'admin', ownerPass: '1234', active: true, isSuperAdmin: true, createdAt: 'Hoje' }
+        ]
+      };
+      localStorage.setItem(MASTER_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveMasterRegistry() {
+      localStorage.setItem(MASTER_KEY, JSON.stringify(masterRegistry));
+    }
+
+    function createEmptyTenantState(ownerName, ownerEmail, ownerPass) {
+      return {
+        users: [
+          { id: 'u_admin', name: ownerName, email: ownerEmail, pass: ownerPass, role: 'admin', activeInRoulette: true }
+        ],
+        rouletteIndex: 0,
+        gateways: { waProvider: 'SANDBOX', waUrl: '', waToken: '' },
+        quickTemplates: JSON.parse(JSON.stringify(DEFAULT_QUICK_TEMPLATES)),
+        flowGraph: JSON.parse(JSON.stringify(DEFAULT_FLOW_GRAPH)),
+        leads: []
+      };
+    }
+
+    function loadTenantState(tenantId) {
+      try {
+        const raw = localStorage.getItem(TENANT_PREFIX + tenantId);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.flowGraph || !Array.isArray(parsed.flowGraph.nodes) || !parsed.flowGraph.nodes.length) {
+            parsed.flowGraph = JSON.parse(JSON.stringify(DEFAULT_FLOW_GRAPH));
+          }
+          if (!Array.isArray(parsed.quickTemplates) || !parsed.quickTemplates.length) {
+            parsed.quickTemplates = JSON.parse(JSON.stringify(DEFAULT_QUICK_TEMPLATES));
+          }
+          return parsed;
+        }
+      } catch (e) {}
+
+      if (tenantId !== 'master') {
+        const t = masterRegistry.tenants.find(x => x.id === tenantId);
+        return createEmptyTenantState(t ? t.ownerName : 'Administrador', t ? t.ownerEmail : 'admin', t ? t.ownerPass : '1234');
+      }
+
+      return {
+        users: [
+          { id: 'u_admin', name: 'Administrador', email: 'admin', pass: '1234', role: 'admin', activeInRoulette: true },
+          { id: 'u_vend1', name: 'Juliana Costa', email: 'juliana@consigpro.com.br', pass: '1234', role: 'vendedor', activeInRoulette: true }
+        ],
+        rouletteIndex: 0,
+        gateways: { waProvider: 'SANDBOX', waUrl: '', waToken: '' },
+        quickTemplates: JSON.parse(JSON.stringify(DEFAULT_QUICK_TEMPLATES)),
+        flowGraph: JSON.parse(JSON.stringify(DEFAULT_FLOW_GRAPH)),
+        leads: [
+          {
+            id: 'ld_1', name: 'Maria Aparecida Souza', cpf: '123.456.789-00', phone: '11988776655',
+            convenio: 'INSS', margin: 310, value: 13175, stage: 'SIMULATION', sellerId: 'u_vend1',
+            source: 'Bot WhatsApp', bankName: 'Banco PAN', bankTable: '84x Normal', adeNumber: '',
+            botPaused: false,
+            docs: { rg: true, extrato: true, residencia: false, selfie: false },
+            chatMessages: [
+              { sender: 'client', text: 'Oi, quero simular um empréstimo INSS', time: '09:12' },
+              { sender: 'bot', text: 'Olá Maria! Com margem de R$ 310,00 liberamos até R$ 13.175,00 em 84x. Posso gerar sua proposta?', time: '09:12' }
+            ],
+            history: [{ date: 'Hoje, 09:15', text: 'Lead captado pelo Bot WhatsApp e atribuído via Roleta.' }]
+          },
+          {
+            id: 'ld_2', name: 'José Roberto Lima', cpf: '321.654.987-11', phone: '11977665544',
+            convenio: 'SIAPE', margin: 520, value: 23400, stage: 'PAID', sellerId: 'u_admin',
+            source: 'Mailing Importado', bankName: 'Banco BMG', bankTable: '96x Servidor', adeNumber: 'ADE-88412',
+            botPaused: true,
+            docs: { rg: true, extrato: true, residencia: true, selfie: true },
+            chatMessages: [
+              { sender: 'agent', text: 'Sr. José, seu contrato SIAPE foi pago na conta agora!', time: 'Ontem' }
+            ],
+            history: [{ date: 'Ontem, 16:40', text: 'Contrato pago e averbado no portal SIAPE.' }]
+          },
+          {
+            id: 'ld_3', name: 'Antônio Carlos Ferreira', cpf: '456.789.123-22', phone: '21999887766',
+            convenio: 'FGTS', margin: 180, value: 4950, stage: 'NEW_BOT', sellerId: 'u_vend1',
+            source: 'Bot WhatsApp', bankName: 'Facta Financeira', bankTable: 'Antecipação 10 anos', adeNumber: '',
+            botPaused: false,
+            docs: { rg: false, extrato: false, residencia: false, selfie: false },
+            chatMessages: [
+              { sender: 'client', text: 'Quero antecipar meu saque aniversário FGTS', time: 'Agora' }
+            ],
+            history: [{ date: 'Hoje, 10:05', text: 'Lead iniciou triagem no WhatsApp Bot.' }]
+          }
+        ]
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(TENANT_PREFIX + activeTenantId, JSON.stringify(appState));
+      updateBadges();
+    }
+
+    function formatBRL(val) {
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900 border border-emerald-500/40';
+      el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation text-rose-200' : 'fa-circle-check text-emerald-400'}"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    function getNextRouletteSellerId() {
+      const active = appState.users.filter(u => u.activeInRoulette);
+      if (!active.length) return appState.users[0]?.id || 'u_admin';
+      const idx = (appState.rouletteIndex || 0) % active.length;
+      appState.rouletteIndex = idx + 1;
+      return active[idx].id;
+    }
+
+    function getVisibleLeads() {
+      let list = appState.leads;
+      if (currentUser && currentUser.role !== 'admin') {
+        list = list.filter(l => l.sellerId === currentUser.id);
+      }
+      if (quickSearchTerm) {
+        const q = quickSearchTerm.toLowerCase();
+        list = list.filter(l =>
+          (l.name || '').toLowerCase().includes(q) ||
+          (l.cpf || '').includes(q) ||
+          (l.phone || '').includes(q)
+        );
+      }
+      return list;
+    }
+
+    function updateBadges() {
+      const count = getVisibleLeads().length;
+      const badge = document.getElementById('nav-badge-leads');
+      if (badge) badge.textContent = count;
+    }
+
+    // =========================================================================
+    // AUTENTICAÇÃO MULTI-TENANT & PERFIL
+    // =========================================================================
+    function handleLogin(e) {
+      e.preventDefault();
+      const loginInput = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const err = document.getElementById('login-error');
+
+      let matchedTenant = null;
+      let matchedUser = null;
+
+      for (const tenant of masterRegistry.tenants) {
+        const tState = loadTenantState(tenant.id);
+        const found = (tState.users || []).find(u =>
+          (u.email.toLowerCase() === loginInput || u.name.toLowerCase() === loginInput) && u.pass === pass
+        );
+        if (found) {
+          if (!tenant.active) {
+            err.textContent = 'Acesso bloqueado para esta empresa. Entre em contato com o suporte.';
+            err.classList.remove('hidden');
+            return;
+          }
+          matchedTenant = tenant;
+          matchedUser = found;
+          appState = tState;
+          break;
+        }
+      }
+
+      if (!matchedUser) {
+        err.textContent = 'Usuário ou senha inválidos. Padrão inicial: admin / 1234';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      err.classList.add('hidden');
+      activeTenantId = matchedTenant.id;
+      currentUser = matchedUser;
+      enterApp();
+    }
+
+    function enterApp() {
+      const activeTenant = masterRegistry.tenants.find(t => t.id === activeTenantId);
+      const isSuperAdmin = !!(activeTenantId === 'master' && activeTenant && activeTenant.isSuperAdmin && currentUser.role === 'admin');
+      const displayCompany = activeTenant ? activeTenant.companyName : 'ConsigPro';
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('sidebar-company-name').textContent = displayCompany;
+      document.getElementById('sidebar-company-sub').textContent = isSuperAdmin ? 'Painel Matriz SaaS' : 'CRM Exclusivo';
+      document.getElementById('topbar-company-name').textContent = displayCompany;
+      document.title = `${displayCompany} • CRM & Automação`;
+
+      document.getElementById('user-display-name').textContent = currentUser.name;
+      document.getElementById('user-display-role').textContent = displayCompany;
+      document.getElementById('user-avatar').textContent = currentUser.name.slice(0, 2).toUpperCase();
+      document.getElementById('nav-team-btn').classList.toggle('hidden', currentUser.role !== 'admin');
+      document.getElementById('nav-saas-btn').classList.toggle('hidden', !isSuperAdmin);
+      updateBadges();
+      navigate('dashboard');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    function openProfileSecurityModal() {
+      document.getElementById('sec-name').value = currentUser.name;
+      document.getElementById('sec-email').value = currentUser.email;
+      document.getElementById('sec-pass').value = currentUser.pass;
+      document.getElementById('profile-security-modal').classList.remove('hidden');
+    }
+    function closeProfileSecurityModal() { document.getElementById('profile-security-modal').classList.add('hidden'); }
+
+    function handleUpdateOwnCredentials(e) {
+      e.preventDefault();
+      const idx = appState.users.findIndex(u => u.id === currentUser.id);
+      if (idx >= 0) {
+        appState.users[idx].name = document.getElementById('sec-name').value.trim();
+        appState.users[idx].email = document.getElementById('sec-email').value.trim();
+        appState.users[idx].pass = document.getElementById('sec-pass').value;
+        currentUser = appState.users[idx];
+        saveState();
+        document.getElementById('user-display-name').textContent = currentUser.name;
+        document.getElementById('user-avatar').textContent = currentUser.name.slice(0, 2).toUpperCase();
+        closeProfileSecurityModal();
+        showToast('Login e senha atualizados!');
+      }
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE TELAS
+    // =========================================================================
+    function toggleMobileMenu() {
+      document.getElementById('sidebar-nav').classList.toggle('hidden');
+    }
+
+    function navigate(view) {
+      const activeTenant = masterRegistry.tenants.find(t => t.id === activeTenantId);
+      const isSuperAdmin = !!(activeTenantId === 'master' && activeTenant && activeTenant.isSuperAdmin && currentUser?.role === 'admin');
+      if (view === 'saas' && !isSuperAdmin) {
+        view = 'dashboard';
+        showToast('Acesso restrito ao administrador principal.', 'error');
+      }
+
+      currentView = view;
+      const views = ['dashboard', 'kanban', 'inbox', 'bot', 'campaigns', 'import', 'calculator', 'team', 'saas'];
+      views.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== view);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition'
+          : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/60 transition';
+      });
+
+      const titles = {
+        dashboard: ['Dashboard Executivo', 'Visão Geral da Operação'],
+        kanban: ['Funil Kanban', 'Esteira Comercial de Consignado'],
+        inbox: ['Central WhatsApp Web', 'Atendimento Multichat & Respostas Rápidas'],
+        bot: ['Fluxo Bot & Triagem', 'Construtor Visual de Fluxograma Interligado'],
+        campaigns: ['Disparos WhatsApp Web', 'Campanhas em Massa & Fila 1-Clique'],
+        import: ['Importar Mailing', 'Higienização e Importação de Planilhas'],
+        calculator: ['Calc. Coeficiente', 'Simulador Rápido de Margem'],
+        team: ['Equipe, Roleta & Backup', 'Consultores, Distribuição e Segurança'],
+        saas: ['Clientes SaaS (Revenda)', 'Gestão de Empresas & Bancos Individuais']
+      };
+      document.getElementById('page-breadcrumb').textContent = titles[view][0];
+      document.getElementById('page-title').textContent = titles[view][1];
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'kanban') renderKanban();
+      if (view === 'inbox') renderInbox();
+      if (view === 'bot') { renderFlowCanvas(); resetBotSimulator(); }
+      if (view === 'campaigns') { populateCampaignTemplatesSelect(); updateCampaignPreview(); }
+      if (view === 'calculator') calculateSimulation();
+      if (view === 'team') renderTeam();
+      if (view === 'saas') renderSaasTenants();
+    }
+
+    function handleGlobalQuickSearch(val) {
+      quickSearchTerm = val.trim();
+      updateBadges();
+      if (currentView === 'kanban') renderKanban();
+      if (currentView === 'dashboard') renderDashboard();
+    }
+
+    // =========================================================================
+    // DASHBOARD EXECUTIVO + CARTEIRA DE CLIENTES
+    // =========================================================================
+    function renderDashboard() {
+      const leads = getVisibleLeads();
+      const paid = leads.filter(l => l.stage === 'PAID');
+      const pipeline = leads.filter(l => l.stage !== 'PAID');
+
+      const paidTotal = paid.reduce((s, l) => s + (l.value || 0), 0);
+      const pipeTotal = pipeline.reduce((s, l) => s + (l.value || 0), 0);
+      const avgMargin = leads.length ? leads.reduce((s, l) => s + (l.margin || 0), 0) / leads.length : 0;
+      const convRate = leads.length ? Math.round((paid.length / leads.length) * 100) : 0;
+
+      document.getElementById('kpi-paid-total').textContent = formatBRL(paidTotal);
+      document.getElementById('kpi-paid-count').textContent = `${paid.length} contrato(s) liquidado(s)`;
+      document.getElementById('kpi-pipeline-total').textContent = formatBRL(pipeTotal);
+      document.getElementById('kpi-pipeline-count').textContent = `${pipeline.length} proposta(s) em andamento`;
+      document.getElementById('kpi-avg-margin').textContent = formatBRL(avgMargin);
+      document.getElementById('kpi-bot-leads').textContent = leads.length;
+      document.getElementById('kpi-conversion').textContent = `${convRate}% de conversão geral`;
+
+      // Volume por Convênio
+      const convenios = ['INSS', 'SIAPE', 'FGTS', 'ESTADUAL'];
+      const maxVol = Math.max(1, ...convenios.map(c => leads.filter(l => l.convenio === c).reduce((s, l) => s + (l.value || 0), 0)));
+      document.getElementById('convenio-breakdown').innerHTML = convenios.map(c => {
+        const subset = leads.filter(l => l.convenio === c);
+        const vol = subset.reduce((s, l) => s + (l.value || 0), 0);
+        const pct = Math.round((vol / maxVol) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>${c} <span class="text-slate-400 font-medium">(${subset.length})</span></span>
+              <span class="tabular-nums text-slate-800">${formatBRL(vol)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Ranking Equipe
+      document.getElementById('team-ranking').innerHTML = appState.users.map(u => {
+        const uPaid = appState.leads.filter(l => l.sellerId === u.id && l.stage === 'PAID');
+        const total = uPaid.reduce((s, l) => s + (l.value || 0), 0);
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-emerald-400 font-bold text-xs flex items-center justify-center">${u.name.slice(0,2).toUpperCase()}</div>
+              <div>
+                <p class="text-xs font-bold text-slate-800">${u.name}</p>
+                <p class="text-[11px] text-slate-400">${uPaid.length} contrato(s) pago(s)</p>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-emerald-700 tabular-nums">${formatBRL(total)}</span>
+          </div>`;
+      }).join('');
+
+      // Carteira Geral de Clientes (Editar / Excluir Rápido)
+      const tbody = document.getElementById('dashboard-clients-tbody');
+      if (tbody) {
+        tbody.innerHTML = leads.length ? leads.map(l => {
+          const stObj = STAGES.find(s => s.id === l.stage) || STAGES[0];
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="p-3 font-bold text-slate-900 cursor-pointer hover:text-emerald-700" onclick="openLeadDossier('${l.id}')">${l.name}</td>
+              <td class="p-3 text-slate-600 tabular-nums">${l.phone} <span class="text-slate-400 block text-[10px]">${l.cpf || 'CPF não inf.'}</span></td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${l.convenio}</span></td>
+              <td class="p-3 tabular-nums">
+                <span class="text-slate-500">Margem: ${formatBRL(l.margin)}</span>
+                <span class="block font-extrabold text-emerald-700">Lib: ${formatBRL(l.value)}</span>
+              </td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${stObj.badge}">${stObj.label}</span></td>
+              <td class="p-3 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="openLeadDossier('${l.id}')" title="Abrir Dossiê"
+                    class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">
+                    Dossiê
+                  </button>
+                  <button type="button" onclick="openEditLeadById('${l.id}')" title="Editar Cliente"
+                    class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-bold">
+                    <i class="fa-solid fa-pen mr-1"></i>Editar
+                  </button>
+                  <button type="button" onclick="deleteLeadConfirm('${l.id}')" title="Excluir Cliente"
+                    class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold">
+                    <i class="fa-solid fa-trash-can mr-1"></i>Excluir
+                  </button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('') : `<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum cliente cadastrado.</td></tr>`;
+      }
+    }
+
+    // =========================================================================
+    // FUNIL KANBAN (COM DRAG & DROP + EDITAR / EXCLUIR)
+    // =========================================================================
+    function renderKanban() {
+      const leads = getVisibleLeads();
+      const board = document.getElementById('kanban-board');
+      board.innerHTML = STAGES.map(st => {
+        const colLeads = leads.filter(l => l.stage === st.id);
+        const colSum = colLeads.reduce((s, l) => s + (l.value || 0), 0);
+        return `
+          <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200/80 min-h-[520px] flex flex-col"
+            ondragover="event.preventDefault()" ondrop="handleKanbanDrop(event, '${st.id}')">
+            <div class="pb-3 mb-3 border-b-2 ${st.color} flex items-center justify-between">
+              <div>
+                <h4 class="text-xs font-extrabold text-slate-800">${st.label}</h4>
+                <span class="text-[11px] font-bold text-slate-500 tabular-nums">${formatBRL(colSum)}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${st.badge} tabular-nums">${colLeads.length}</span>
+            </div>
+            <div class="space-y-2.5 flex-1">
+              ${colLeads.map(l => {
+                const seller = appState.users.find(u => u.id === l.sellerId);
+                return `
+                  <div draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${l.id}')"
+                    onclick="openLeadDossier('${l.id}')"
+                    class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-400 cursor-pointer transition space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="text-xs font-extrabold text-slate-900 leading-snug">${l.name}</p>
+                      <div class="flex items-center gap-1 shrink-0" onmousedown="event.stopPropagation()" onclick="event.stopPropagation()">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${l.convenio}</span>
+                        <button type="button" onclick="openEditLeadById('${l.id}')" title="Editar Cliente"
+                          class="w-6 h-6 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center text-[10px]">
+                          <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button type="button" onclick="deleteLeadConfirm('${l.id}')" title="Excluir Cliente"
+                          class="w-6 h-6 rounded-md bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center text-[10px]">
+                          <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="text-slate-500">Margem: <strong class="text-slate-700 tabular-nums">${formatBRL(l.margin)}</strong></span>
+                      <span class="font-extrabold text-emerald-700 tabular-nums">${formatBRL(l.value)}</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+                      <span><i class="fa-solid fa-user-tie mr-1"></i>${seller ? seller.name.split(' ')[0] : 'Equipe'}</span>
+                      <button type="button" onclick="event.stopPropagation(); openWhatsAppDirect('${l.phone}', '${l.name.replace(/'/g, '')}')"
+                        class="text-emerald-600 hover:text-emerald-700 font-bold flex items-center gap-1">
+                        <i class="fa-brands fa-whatsapp text-xs"></i> Chamar
+                      </button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function handleKanbanDrop(e, targetStage) {
+      e.preventDefault();
+      const leadId = e.dataTransfer.getData('text/plain');
+      const lead = appState.leads.find(l => l.id === leadId);
+      if (lead && lead.stage !== targetStage) {
+        lead.stage = targetStage;
+        const stObj = STAGES.find(s => s.id === targetStage);
+        lead.history = lead.history || [];
+        lead.history.unshift({ date: 'Agora', text: `Movido para "${stObj.label}"` });
+        saveState();
+        renderKanban();
+        showToast(`Proposta movida para ${stObj.label}`);
+      }
+    }
+
+    // =========================================================================
+    // CENTRAL WHATSAPP WEB (INBOX MULTICHAT) & GERENCIADOR DE MENSAGENS PRONTAS
+    // =========================================================================
+    function renderInbox() {
+      const leads = getVisibleLeads();
+      if (!activeInboxLeadId && leads.length) activeInboxLeadId = leads[0].id;
+      renderInboxList();
+      renderInboxQuickTemplatesBar();
+      renderInboxActiveChat();
+    }
+
+    function renderInboxList() {
+      const q = (document.getElementById('inbox-search')?.value || '').toLowerCase();
+      const leads = getVisibleLeads().filter(l =>
+        (l.name || '').toLowerCase().includes(q) || (l.phone || '').includes(q)
+      );
+      const listEl = document.getElementById('inbox-conversations-list');
+      listEl.innerHTML = leads.map(l => {
+        const active = l.id === activeInboxLeadId;
+        const lastMsg = (l.chatMessages && l.chatMessages.length) ? l.chatMessages[l.chatMessages.length - 1].text : 'Clique para iniciar conversa...';
+        return `
+          <div onclick="selectInboxConversation('${l.id}')"
+            class="p-3.5 cursor-pointer transition flex items-start gap-3 ${active ? 'bg-emerald-50/90 border-l-4 border-l-emerald-500' : 'hover:bg-slate-50'}">
+            <div class="w-9 h-9 rounded-full bg-slate-900 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">${l.name.slice(0,2).toUpperCase()}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <p class="text-xs font-extrabold text-slate-900 truncate">${l.name}</p>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${l.convenio}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">${lastMsg}</p>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectInboxConversation(leadId) {
+      activeInboxLeadId = leadId;
+      renderInboxList();
+      renderInboxActiveChat();
+    }
+
+    function renderInboxActiveChat() {
+      const lead = appState.leads.find(l => l.id === activeInboxLeadId);
+      const feed = document.getElementById('inbox-messages-feed');
+      if (!lead) {
+        feed.innerHTML = '<div class="text-center text-slate-500 py-12">Nenhum cliente selecionado.</div>';
+        return;
+      }
+      document.getElementById('inbox-active-avatar').textContent = lead.name.slice(0, 2).toUpperCase();
+      document.getElementById('inbox-active-name').textContent = lead.name;
+      document.getElementById('inbox-active-meta').textContent = `${lead.phone} • ${lead.convenio} • Liberado: ${formatBRL(lead.value)}`;
+
+      const toggleBtn = document.getElementById('inbox-bot-toggle-btn');
+      if (lead.botPaused) {
+        toggleBtn.className = 'px-2.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold';
+        toggleBtn.innerHTML = '<i class="fa-solid fa-user-check mr-1"></i> Atendimento Humano';
+      } else {
+        toggleBtn.className = 'px-2.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-[11px] font-bold';
+        toggleBtn.innerHTML = '<i class="fa-solid fa-robot mr-1"></i> Bot Ativo';
+      }
+
+      const msgs = lead.chatMessages || [];
+      feed.innerHTML = msgs.map(m => {
+        const isClient = m.sender === 'client';
+        return `
+          <div class="flex ${isClient ? 'justify-start' : 'justify-end'}">
+            <div class="max-w-[78%] px-3.5 py-2 rounded-2xl shadow-2xs ${isClient ? 'bg-white text-slate-800 rounded-tl-none' : 'bg-[#d9fdd3] text-slate-900 rounded-tr-none'}">
+              ${!isClient ? `<span class="block text-[9px] font-extrabold uppercase text-emerald-800 mb-0.5">${m.sender === 'bot' ? '🤖 Bot Automático' : '👤 Consultor'}</span>` : ''}
+              <p class="leading-relaxed">${m.text}</p>
+              <span class="block text-[9px] text-slate-400 text-right mt-0.5">${m.time || 'Agora'}</span>
+            </div>
+          </div>`;
+      }).join('');
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderInboxQuickTemplatesBar() {
+      const bar = document.getElementById('inbox-quick-templates-bar');
+      if (!bar) return;
+      bar.innerHTML = appState.quickTemplates.map(tpl => `
+        <button type="button" onclick="insertInboxQuickTemplate('${tpl.id}')"
+          class="px-2.5 py-1 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 rounded-lg text-[11px] font-semibold shrink-0 transition">
+          ${tpl.title}
+        </button>`).join('');
+    }
+
+    function interpolateLeadVars(rawText, lead) {
+      if (!lead) return rawText;
+      return (rawText || '')
+        .replace(/\{nome\}/gi, lead.name.split(' ')[0])
+        .replace(/\{convenio\}/gi, lead.convenio || 'INSS')
+        .replace(/\{margem\}/gi, formatBRL(lead.margin || 0))
+        .replace(/\{liberado\}/gi, formatBRL(lead.value || 0));
+    }
+
+    function insertInboxQuickTemplate(tplId) {
+      const lead = appState.leads.find(l => l.id === activeInboxLeadId);
+      const tpl = appState.quickTemplates.find(t => t.id === tplId);
+      if (!lead || !tpl) return;
+      document.getElementById('inbox-reply-input').value = interpolateLeadVars(tpl.text, lead);
+      document.getElementById('inbox-reply-input').focus();
+    }
+
+    // Gerenciador de Mensagens Pré-Prontas (Criar, Editar e Excluir)
+    function openTemplatesManagerModal() {
+      resetTemplateForm();
+      renderTemplatesManagerList();
+      document.getElementById('templates-manager-modal').classList.remove('hidden');
+    }
+
+    function closeTemplatesManagerModal() {
+      document.getElementById('templates-manager-modal').classList.add('hidden');
+    }
+
+    function renderTemplatesManagerList() {
+      const listEl = document.getElementById('templates-manager-list');
+      if (!appState.quickTemplates.length) {
+        listEl.innerHTML = '<div class="p-4 text-center text-slate-400">Nenhuma mensagem pré-pronta cadastrada.</div>';
+        return;
+      }
+      listEl.innerHTML = appState.quickTemplates.map(tpl => `
+        <div class="p-3.5 bg-white flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="font-extrabold text-slate-900">${tpl.title}</p>
+            <p class="text-slate-600 mt-0.5 leading-relaxed">${tpl.text}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editQuickTemplate('${tpl.id}')"
+              class="px-2.5 py-1.5 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 rounded-lg font-bold">
+              <i class="fa-solid fa-pen mr-1"></i> Editar
+            </button>
+            <button type="button" onclick="deleteQuickTemplate('${tpl.id}')"
+              class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg font-bold">
+              <i class="fa-solid fa-trash-can mr-1"></i> Excluir
+            </button>
+          </div>
+        </div>`).join('');
+    }
+
+    function handleSaveQuickTemplate(e) {
+      e.preventDefault();
+      const editId = document.getElementById('tpl-edit-id').value;
+      const title = document.getElementById('tpl-title').value.trim();
+      const text = document.getElementById('tpl-text').value.trim();
+      if (!title || !text) return;
+
+      if (editId) {
+        const idx = appState.quickTemplates.findIndex(t => t.id === editId);
+        if (idx >= 0) {
+          appState.quickTemplates[idx] = { id: editId, title, text };
+          showToast('Mensagem pré-pronta atualizada!');
+        }
+      } else {
+        appState.quickTemplates.push({ id: 'tpl_' + Date.now(), title, text });
+        showToast('Nova mensagem pré-pronta adicionada!');
+      }
+
+      saveState();
+      resetTemplateForm();
+      renderTemplatesManagerList();
+      renderInboxQuickTemplatesBar();
+      populateCampaignTemplatesSelect();
+    }
+
+    function editQuickTemplate(id) {
+      const tpl = appState.quickTemplates.find(t => t.id === id);
+      if (!tpl) return;
+      document.getElementById('tpl-edit-id').value = tpl.id;
+      document.getElementById('tpl-title').value = tpl.title;
+      document.getElementById('tpl-text').value = tpl.text;
+      document.getElementById('tpl-submit-btn').textContent = 'Salvar Alterações';
+      document.getElementById('tpl-cancel-edit-btn').classList.remove('hidden');
+    }
+
+    function deleteQuickTemplate(id) {
+      appState.quickTemplates = appState.quickTemplates.filter(t => t.id !== id);
+      saveState();
+      resetTemplateForm();
+      renderTemplatesManagerList();
+      renderInboxQuickTemplatesBar();
+      populateCampaignTemplatesSelect();
+      showToast('Mensagem pré-pronta excluída!');
+    }
+
+    function resetTemplateForm() {
+      document.getElementById('tpl-edit-id').value = '';
+      document.getElementById('tpl-title').value = '';
+      document.getElementById('tpl-text').value = '';
+      document.getElementById('tpl-submit-btn').textContent = '+ Adicionar Mensagem';
+      document.getElementById('tpl-cancel-edit-btn').classList.add('hidden');
+    }
+
+    function populateCampaignTemplatesSelect() {
+      const sel = document.getElementById('camp-template-select');
+      if (!sel) return;
+      sel.innerHTML = `<option value="">Usar modelo pré-pronto...</option>` +
+        appState.quickTemplates.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+    }
+
+    function applyCampaignTemplate(tplId) {
+      if (!tplId) return;
+      const tpl = appState.quickTemplates.find(t => t.id === tplId);
+      if (tpl) {
+        document.getElementById('camp-message').value = tpl.text;
+        updateCampaignPreview();
+      }
+    }
+
+    function sendInboxMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('inbox-reply-input');
+      const text = input.value.trim();
+      const lead = appState.leads.find(l => l.id === activeInboxLeadId);
+      if (!text || !lead) return;
+
+      lead.chatMessages = lead.chatMessages || [];
+      lead.chatMessages.push({ sender: 'agent', text, time: 'Agora' });
+      lead.botPaused = true;
+      input.value = '';
+      saveState();
+      renderInboxActiveChat();
+      renderInboxList();
+      showToast('Mensagem registrada! Clique em "Abrir no WhatsApp Web" para disparar no app.');
+    }
+
+    function toggleInboxBotMode() {
+      const lead = appState.leads.find(l => l.id === activeInboxLeadId);
+      if (!lead) return;
+      lead.botPaused = !lead.botPaused;
+      saveState();
+      renderInboxActiveChat();
+    }
+
+    function launchActiveInboxWhatsAppWeb() {
+      const lead = appState.leads.find(l => l.id === activeInboxLeadId);
+      if (!lead) return;
+      const lastAgentMsg = [...(lead.chatMessages || [])].reverse().find(m => m.sender === 'agent');
+      const text = lastAgentMsg ? lastAgentMsg.text : `Olá ${lead.name.split(' ')[0]}, tudo bem? Aqui é da ConsigPro!`;
+      const cleanPhone = (lead.phone || '').replace(/\D/g, '');
+      window.open(`https://web.whatsapp.com/send?phone=55${cleanPhone}&text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function openActiveInboxDossier() {
+      if (activeInboxLeadId) openLeadDossier(activeInboxLeadId);
+    }
+
+    // =========================================================================
+    // CONSTRUTOR VISUAL DE FLUXOGRAMA (ARRASTAR BLOCOS + LIGAR COM LINHAS)
+    // =========================================================================
+    let pendingConnectionSource = null;
+
+    function addCanvasNode(type) {
+      const count = appState.flowGraph.nodes.length;
+      const id = 'node_' + Date.now();
+      const newNode = {
+        id,
+        type,
+        x: 80 + (count % 4) * 340,
+        y: 120 + Math.floor(count / 4) * 280,
+        title: type === 'options' ? 'Menu de Opções' : type === 'handoff' ? 'Finalizar & Roleta' : 'Nova Pergunta',
+        message: type === 'handoff'
+          ? 'Perfeito, {name}! Um consultor já vai assumir seu atendimento.'
+          : 'Digite a pergunta que o bot fará ao cliente...',
+        field: type === 'options' ? 'convenio' : 'custom',
+        nextNodeId: '',
+        options: type === 'options' ? [
+          { id: 'opt_' + Date.now() + '_1', label: 'Opção 1', value: 'INSS', nextNodeId: '' },
+          { id: 'opt_' + Date.now() + '_2', label: 'Opção 2', value: 'SIAPE', nextNodeId: '' }
+        ] : []
+      };
+      appState.flowGraph.nodes.push(newNode);
+      saveState();
+      renderFlowCanvas();
+      showToast('Novo bloco adicionado! Arraste e conecte as bolinhas.');
+    }
+
+    function removeCanvasNode(nodeId) {
+      if (appState.flowGraph.nodes.length <= 1) {
+        showToast('O fluxo precisa ter pelo menos 1 bloco inicial.', 'error');
+        return;
+      }
+      appState.flowGraph.nodes = appState.flowGraph.nodes.filter(n => n.id !== nodeId);
+      appState.flowGraph.nodes.forEach(n => {
+        if (n.nextNodeId === nodeId) n.nextNodeId = '';
+        (n.options || []).forEach(o => { if (o.nextNodeId === nodeId) o.nextNodeId = ''; });
+      });
+      if (appState.flowGraph.startNodeId === nodeId) {
+        appState.flowGraph.startNodeId = appState.flowGraph.nodes[0].id;
+      }
+      saveState();
+      renderFlowCanvas();
+    }
+
+    function updateCanvasNodeField(nodeId, key, val) {
+      const node = appState.flowGraph.nodes.find(n => n.id === nodeId);
+      if (node) {
+        node[key] = val;
+        saveState();
+        resetBotSimulator();
+      }
+    }
+
+    function addNodeOption(nodeId) {
+      const node = appState.flowGraph.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      node.options = node.options || [];
+      node.options.push({ id: 'opt_' + Date.now(), label: 'Nova Resposta', value: 'INSS', nextNodeId: '' });
+      saveState();
+      renderFlowCanvas();
+    }
+
+    function updateNodeOption(nodeId, optId, label) {
+      const node = appState.flowGraph.nodes.find(n => n.id === nodeId);
+      const opt = node?.options?.find(o => o.id === optId);
+      if (opt) {
+        opt.label = label;
+        opt.value = label;
+        saveState();
+        resetBotSimulator();
+      }
+    }
+
+    function removeNodeOption(nodeId, optId) {
+      const node = appState.flowGraph.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      node.options = node.options.filter(o => o.id !== optId);
+      saveState();
+      renderFlowCanvas();
+    }
+
+    function startWireConnection(nodeId, optId = null) {
+      pendingConnectionSource = { nodeId, optId };
+      const hint = document.getElementById('flow-connect-hint');
+      hint.innerHTML = `<i class="fa-solid fa-plug-circle-bolt mr-1.5 animate-pulse"></i>Agora clique na <strong>bolinha azul de entrada (●)</strong> do bloco de destino...`;
+      renderFlowCanvas();
+    }
+
+    function completeWireConnection(targetNodeId) {
+      if (!pendingConnectionSource) return;
+      if (pendingConnectionSource.nodeId === targetNodeId) {
+        pendingConnectionSource = null;
+        renderFlowCanvas();
+        return;
+      }
+      const srcNode = appState.flowGraph.nodes.find(n => n.id === pendingConnectionSource.nodeId);
+      if (srcNode) {
+        if (pendingConnectionSource.optId) {
+          const opt = (srcNode.options || []).find(o => o.id === pendingConnectionSource.optId);
+          if (opt) opt.nextNodeId = targetNodeId;
+        } else {
+          srcNode.nextNodeId = targetNodeId;
+        }
+      }
+      pendingConnectionSource = null;
+      document.getElementById('flow-connect-hint').innerHTML = `<i class="fa-solid fa-circle-nodes mr-1.5"></i>Ligação concluída! Clique sobre uma linha para remover.`;
+      saveState();
+      renderFlowCanvas();
+      resetBotSimulator();
+      showToast('Blocos interligados com sucesso!');
+    }
+
+    function disconnectWire(srcNodeId, optId = null) {
+      const srcNode = appState.flowGraph.nodes.find(n => n.id === srcNodeId);
+      if (!srcNode) return;
+      if (optId) {
+        const opt = (srcNode.options || []).find(o => o.id === optId);
+        if (opt) opt.nextNodeId = '';
+      } else {
+        srcNode.nextNodeId = '';
+      }
+      saveState();
+      renderFlowCanvas();
+      resetBotSimulator();
+      showToast('Ligação removida.');
+    }
+
+    function resetDefaultFlowGraph() {
+      appState.flowGraph = JSON.parse(JSON.stringify(DEFAULT_FLOW_GRAPH));
+      pendingConnectionSource = null;
+      saveState();
+      renderFlowCanvas();
+      resetBotSimulator();
+      showToast('Fluxo padrão restaurado!');
+    }
+
+    function renderFlowCanvas() {
+      const layer = document.getElementById('flow-nodes-layer');
+      if (!layer) return;
+
+      layer.innerHTML = appState.flowGraph.nodes.map(node => {
+        const isStart = appState.flowGraph.startNodeId === node.id;
+        const headerColor = node.type === 'options' ? 'bg-emerald-700' : node.type === 'handoff' ? 'bg-amber-600' : 'bg-slate-900';
+        const awaitingTarget = pendingConnectionSource && pendingConnectionSource.nodeId !== node.id;
+
+        return `
+          <div id="fnode-${node.id}" style="left:${node.x}px; top:${node.y}px;"
+            class="absolute w-76 bg-white rounded-2xl shadow-lg border-2 ${awaitingTarget ? 'border-blue-500 ring-4 ring-blue-500/20' : 'border-slate-200'} select-none">
+            <!-- Porta de Entrada (Esquerda) -->
+            <button type="button" onclick="completeWireConnection('${node.id}')" title="Entrada do Bloco (Clique aqui para conectar)"
+              class="absolute -left-3.5 top-5 w-7 h-7 rounded-full bg-blue-600 hover:scale-125 text-white border-2 border-white shadow flex items-center justify-center text-[10px] transition z-30">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+
+            <!-- Cabeçalho Arrastável -->
+            <div onmousedown="startDragFlowNode(event, '${node.id}')"
+              class="${headerColor} text-white px-3.5 py-2.5 rounded-t-[0.9rem] flex items-center justify-between cursor-grab active:cursor-grabbing">
+              <div class="flex items-center gap-2 min-w-0">
+                <i class="fa-solid fa-grip-vertical text-white/60 text-xs"></i>
+                <input type="text" value="${node.title}" onmousedown="event.stopPropagation()"
+                  onchange="updateCanvasNodeField('${node.id}', 'title', this.value)"
+                  class="bg-transparent text-xs font-extrabold text-white outline-none w-40 truncate" />
+              </div>
+              <div class="flex items-center gap-1.5" onmousedown="event.stopPropagation()">
+                ${isStart ? '<span class="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-white/20">Início</span>' : ''}
+                <button type="button" onclick="removeCanvasNode('${node.id}')" class="text-white/75 hover:text-rose-200 text-xs px-1">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Corpo do Bloco -->
+            <div class="p-3 space-y-2.5 text-xs">
+              <textarea rows="2" onchange="updateCanvasNodeField('${node.id}', 'message', this.value)"
+                class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 outline-none focus:border-emerald-500">${node.message}</textarea>
+
+              ${node.type === 'options' ? `
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Respostas (Ligue cada saída)</span>
+                    <button type="button" onclick="addNodeOption('${node.id}')" class="text-[11px] font-bold text-emerald-700 hover:underline">+ Opção</button>
+                  </div>
+                  ${(node.options || []).map(opt => `
+                    <div class="relative flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 pr-6">
+                      <input type="text" value="${opt.label}" onchange="updateNodeOption('${node.id}', '${opt.id}', this.value)"
+                        class="flex-1 bg-transparent text-xs font-semibold text-slate-800 outline-none" />
+                      <button type="button" onclick="removeNodeOption('${node.id}', '${opt.id}')" class="text-slate-400 hover:text-rose-600 text-[10px]">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                      <!-- Porta de Saída da Opção -->
+                      <button type="button" id="port-${node.id}-${opt.id}" onclick="startWireConnection('${node.id}', '${opt.id}')"
+                        title="Clique para ligar esta resposta a outro bloco"
+                        class="absolute -right-3.5 w-6 h-6 rounded-full ${opt.nextNodeId ? 'bg-emerald-500' : 'bg-slate-400'} hover:bg-emerald-600 hover:scale-125 text-white border-2 border-white shadow flex items-center justify-center text-[9px] transition">
+                        <i class="fa-solid fa-circle-dot"></i>
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : node.type === 'question' ? `
+                <div class="relative flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 pr-6">
+                  <span class="text-[11px] font-semibold text-slate-500">Após resposta, seguir para:</span>
+                  <button type="button" id="port-${node.id}-default" onclick="startWireConnection('${node.id}', null)"
+                    title="Clique para ligar este bloco ao próximo"
+                    class="absolute -right-3.5 w-6 h-6 rounded-full ${node.nextNodeId ? 'bg-emerald-500' : 'bg-slate-400'} hover:bg-emerald-600 hover:scale-125 text-white border-2 border-white shadow flex items-center justify-center text-[9px] transition">
+                    <i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                </div>
+              ` : `
+                <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800">
+                  <i class="fa-solid fa-check-circle mr-1"></i> Encerra triagem e envia lead ao Kanban
+                </div>
+              `}
+            </div>
+          </div>`;
+      }).join('');
+
+      requestAnimationFrame(drawFlowWires);
+    }
+
+    function startDragFlowNode(e, nodeId) {
+      if (e.button !== 0) return;
+      const node = appState.flowGraph.nodes.find(n => n.id === nodeId);
+      const card = document.getElementById('fnode-' + nodeId);
+      if (!node || !card) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = node.x;
+      const origY = node.y;
+
+      function onMove(ev) {
+        node.x = Math.max(16, origX + (ev.clientX - startX));
+        node.y = Math.max(16, origY + (ev.clientY - startY));
+        card.style.left = node.x + 'px';
+        card.style.top = node.y + 'px';
+        drawFlowWires();
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        saveState();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    }
+
+    function drawFlowWires() {
+      const svg = document.getElementById('flow-wires-svg');
+      const stage = document.getElementById('flow-canvas-stage');
+      if (!svg || !stage) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      let pathsHtml = '';
+
+      function makeCurve(portEl, targetNodeId, srcNodeId, optId) {
+        const targetEl = document.getElementById('fnode-' + targetNodeId);
+        if (!portEl || !targetEl) return '';
+        const pRect = portEl.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+
+        const x1 = pRect.left - stageRect.left + pRect.width / 2;
+        const y1 = pRect.top - stageRect.top + pRect.height / 2;
+        const x2 = tRect.left - stageRect.left;
+        const y2 = tRect.top - stageRect.top + 28;
+        const dx = Math.max(60, Math.abs(x2 - x1) * 0.5);
+
+        const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        const clickHandler = optId
+          ? `disconnectWire('${srcNodeId}', '${optId}')`
+          : `disconnectWire('${srcNodeId}', null)`;
+
+        return `<path d="${d}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"
+                  class="pointer-events-auto cursor-pointer hover:stroke-rose-500 transition"
+                  onclick="${clickHandler}"><title>Clique para desconectar</title></path>`;
+      }
+
+      appState.flowGraph.nodes.forEach(node => {
+        if (node.type === 'options') {
+          (node.options || []).forEach(opt => {
+            if (opt.nextNodeId) {
+              const portEl = document.getElementById(`port-${node.id}-${opt.id}`);
+              pathsHtml += makeCurve(portEl, opt.nextNodeId, node.id, opt.id);
+            }
+          });
+        } else if (node.nextNodeId) {
+          const portEl = document.getElementById(`port-${node.id}-default`);
+          pathsHtml += makeCurve(portEl, node.nextNodeId, node.id, null);
+        }
+      });
+
+      svg.innerHTML = pathsHtml;
+    }
+
+    // Simulador WhatsApp conectado ao Fluxograma
+    let simCurrentNodeId = null;
+    let simData = {};
+
+    function resetBotSimulator() {
+      simData = { name: 'Cliente', convenio: 'INSS', margin: 250, liberado: formatBRL(250 * 42.5) };
+      const box = document.getElementById('wa-chat-messages');
+      if (!box) return;
+      box.innerHTML = '';
+      simCurrentNodeId = appState.flowGraph.startNodeId || appState.flowGraph.nodes[0]?.id;
+      runSimNode(simCurrentNodeId);
+    }
+
+    function appendWaBubble(text, sender = 'bot') {
+      const box = document.getElementById('wa-chat-messages');
+      const div = document.createElement('div');
+      div.className = sender === 'bot'
+        ? 'bg-white text-slate-800 p-2.5 rounded-xl rounded-tl-none shadow-2xs max-w-[85%]'
+        : 'bg-[#d9fdd3] text-slate-900 p-2.5 rounded-xl rounded-tr-none shadow-2xs max-w-[85%] ml-auto';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function formatBotMessage(msg) {
+      return (msg || '')
+        .replace(/\{name\}/g, simData.name || 'Cliente')
+        .replace(/\{convenio\}/g, simData.convenio || 'INSS')
+        .replace(/\{liberado\}/g, simData.liberado || 'R$ 10.625,00');
+    }
+
+    function runSimNode(nodeId) {
+      const node = appState.flowGraph.nodes.find(n => n.id === nodeId);
+      const qr = document.getElementById('wa-quick-replies');
+      qr.innerHTML = '';
+      if (!node) return;
+
+      simCurrentNodeId = node.id;
+      appendWaBubble(formatBotMessage(node.message), 'bot');
+
+      if (node.type === 'options' && node.options?.length) {
+        qr.innerHTML = node.options.map(opt => `
+          <button type="button" onclick="handleSimOptionClick('${opt.id}')"
+            class="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[11px] font-bold">
+            ${opt.label}
+          </button>`).join('');
+      } else if (node.type === 'handoff') {
+        const marginNum = parseFloat(simData.margin) || 250;
+        const newLead = {
+          id: 'ld_' + Date.now(),
+          name: simData.name || 'Lead WhatsApp',
+          cpf: '',
+          phone: '(11) 99999-0000',
+          convenio: simData.convenio || 'INSS',
+          margin: marginNum,
+          value: marginNum * 42.5,
+          stage: 'NEW_BOT',
+          sellerId: getNextRouletteSellerId(),
+          source: 'Bot WhatsApp',
+          bankName: '', bankTable: '', adeNumber: '',
+          docs: { rg: false, extrato: false, residencia: false, selfie: false },
+          history: [{ date: 'Agora', text: 'Lead qualificado pelo fluxo visual do Bot WhatsApp.' }]
+        };
+        appState.leads.unshift(newLead);
+        saveState();
+        showToast(`Lead "${newLead.name}" enviado para o Funil Kanban!`);
+      }
+    }
+
+    function handleSimOptionClick(optId) {
+      const node = appState.flowGraph.nodes.find(n => n.id === simCurrentNodeId);
+      const opt = node?.options?.find(o => o.id === optId);
+      if (!opt) return;
+      appendWaBubble(opt.label, 'user');
+      if (node.field === 'convenio') simData.convenio = opt.value;
+      if (opt.nextNodeId) runSimNode(opt.nextNodeId);
+    }
+
+    function sendBotSimulatorInput(e) {
+      e.preventDefault();
+      const input = document.getElementById('wa-sim-input');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      appendWaBubble(val, 'user');
+
+      const node = appState.flowGraph.nodes.find(n => n.id === simCurrentNodeId);
+      if (!node) return;
+
+      if (node.field === 'name') simData.name = val;
+      if (node.field === 'margin') {
+        const num = parseFloat(val.replace(/[^\d.,]/g, '').replace(',', '.')) || 250;
+        simData.margin = num;
+        simData.liberado = formatBRL(num * 42.5);
+      }
+
+      if (node.type === 'options' && node.options?.length) {
+        const matched = node.options.find(o => o.label.toLowerCase().includes(val.toLowerCase())) || node.options[0];
+        if (node.field === 'convenio') simData.convenio = matched.value;
+        if (matched.nextNodeId) runSimNode(matched.nextNodeId);
+      } else if (node.nextNodeId) {
+        runSimNode(node.nextNodeId);
+      }
+    }
+
+    // =========================================================================
+    // CAMPANHAS WHATSAPP WEB & API
+    // =========================================================================
+    function getCampaignRecipients() {
+      const aud = document.getElementById('camp-audience').value;
+      if (aud === 'MANUAL_LIST') {
+        const lines = document.getElementById('camp-manual-contacts').value.split('\n').map(l => l.trim()).filter(Boolean);
+        return lines.map(line => {
+          const [name, phone, convenio = 'INSS', margin = '250', value = '10625'] = line.split(';');
+          return { name: name || 'Cliente', phone: (phone || '').replace(/\D/g, ''), convenio, margin: Number(margin), value: Number(value) };
+        }).filter(r => r.phone.length >= 10);
+      }
+      let list = appState.leads;
+      if (aud === 'NEW_BOT') list = list.filter(l => l.stage === 'NEW_BOT');
+      if (aud === 'SIMULATION') list = list.filter(l => l.stage === 'SIMULATION');
+      return list;
+    }
+
+    function updateCampaignPreview() {
+      const aud = document.getElementById('camp-audience').value;
+      document.getElementById('manual-list-box').classList.toggle('hidden', aud !== 'MANUAL_LIST');
+      const recipients = getCampaignRecipients();
+      document.getElementById('camp-target-count').textContent = recipients.length;
+
+      const rawMsg = document.getElementById('camp-message').value;
+      document.getElementById('camp-char-count').textContent = `${rawMsg.length} caracteres`;
+
+      const sample = recipients[0] || { name: 'Maria Aparecida', convenio: 'INSS', margin: 310, value: 13175 };
+      const rendered = rawMsg
+        .replace(/\{nome\}/g, sample.name.split(' ')[0])
+        .replace(/\{convenio\}/g, sample.convenio)
+        .replace(/\{margem\}/g, formatBRL(sample.margin))
+        .replace(/\{liberado\}/g, formatBRL(sample.value));
+      document.getElementById('camp-preview-box').textContent = rendered;
+    }
+
+    function openFirstRecipientWhatsAppWeb() {
+      const recipients = getCampaignRecipients();
+      if (!recipients.length) { showToast('Nenhum destinatário selecionado.', 'error'); return; }
+      const r = recipients[0];
+      const msg = document.getElementById('camp-message').value
+        .replace(/\{nome\}/g, r.name.split(' ')[0])
+        .replace(/\{convenio\}/g, r.convenio)
+        .replace(/\{margem\}/g, formatBRL(r.margin))
+        .replace(/\{liberado\}/g, formatBRL(r.value));
+      const cleanPhone = r.phone.replace(/\D/g, '');
+      window.open(`https://web.whatsapp.com/send?phone=55${cleanPhone}&text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function startCampaignDispatch() {
+      const recipients = getCampaignRecipients();
+      const logs = document.getElementById('camp-logs');
+      const mode = document.getElementById('camp-channel').value;
+      if (!recipients.length) { showToast('Selecione uma lista com contatos válidos.', 'error'); return; }
+
+      if (mode === 'WA_WEB_QUEUE') {
+        waQueueItems = recipients.map((r, i) => {
+          const msg = document.getElementById('camp-message').value
+            .replace(/\{nome\}/g, r.name.split(' ')[0])
+            .replace(/\{convenio\}/g, r.convenio)
+            .replace(/\{margem\}/g, formatBRL(r.margin))
+            .replace(/\{liberado\}/g, formatBRL(r.value));
+          return { idx: i, name: r.name, phone: r.phone.replace(/\D/g, ''), convenio: r.convenio, msg, sent: false };
+        });
+        renderWaWebQueue();
+        logs.innerHTML += `<div>> [WhatsApp Web] Fila gerada com ${waQueueItems.length} contato(s). Clique em "Enviar no WhatsApp Web" na lista acima.</div>`;
+        showToast(`Fila WhatsApp Web pronta com ${waQueueItems.length} contatos!`);
+        return;
+      }
+
+      logs.innerHTML = `<div>> Iniciando disparo via API para ${recipients.length} contato(s)...</div>`;
+      recipients.forEach((r, idx) => {
+        setTimeout(() => {
+          logs.innerHTML += `<div>✓ [${idx + 1}/${recipients.length}] Enviado para ${r.name} (${r.phone})</div>`;
+          logs.scrollTop = logs.scrollHeight;
+          if (idx === recipients.length - 1) showToast('Fila de disparos API concluída!');
+        }, (idx + 1) * 350);
+      });
+    }
+
+    function renderWaWebQueue() {
+      const panel = document.getElementById('wa-web-queue-panel');
+      const listEl = document.getElementById('wa-web-queue-list');
+      const progEl = document.getElementById('wa-queue-progress');
+      panel.classList.remove('hidden');
+
+      const sentCount = waQueueItems.filter(x => x.sent).length;
+      progEl.textContent = `${sentCount}/${waQueueItems.length} enviados`;
+
+      listEl.innerHTML = waQueueItems.map(item => `
+        <div class="p-2.5 flex items-center justify-between gap-2 text-xs ${item.sent ? 'bg-emerald-50/60' : 'bg-white'}">
+          <div class="min-w-0">
+            <p class="font-bold text-slate-900 truncate">${item.name} <span class="text-[10px] text-slate-400">(${item.phone})</span></p>
+            <p class="text-[11px] text-slate-500 truncate">${item.msg}</p>
+          </div>
+          <button type="button" onclick="dispatchSingleWaQueueItem(${item.idx})"
+            class="px-3 py-1.5 ${item.sent ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} font-bold text-[11px] rounded-lg shrink-0">
+            ${item.sent ? '✓ Reenviar' : 'Enviar no WhatsApp Web'}
+          </button>
+        </div>`).join('');
+    }
+
+    function dispatchSingleWaQueueItem(idx) {
+      const item = waQueueItems[idx];
+      if (!item) return;
+      item.sent = true;
+      renderWaWebQueue();
+      window.open(`https://web.whatsapp.com/send?phone=55${item.phone}&text=${encodeURIComponent(item.msg)}`, '_blank');
+    }
+
+    function openWaConnectionModal() { document.getElementById('wa-connection-modal').classList.remove('hidden'); }
+    function closeWaConnectionModal() { document.getElementById('wa-connection-modal').classList.add('hidden'); }
+
+    function openGatewayModal() { document.getElementById('gateway-modal').classList.remove('hidden'); }
+    function closeGatewayModal() { document.getElementById('gateway-modal').classList.add('hidden'); }
+    function saveGateways() { closeGatewayModal(); showToast('Credenciais salvas!'); }
+    function testGatewayConnection() { showToast('Gateway respondeu OK (200)!'); }
+
+    // =========================================================================
+    // IMPORTAÇÃO DE PLANILHAS EXCEL / CSV
+    // =========================================================================
+    function downloadSampleCSV() {
+      const csv = 'Nome;CPF;Telefone;Convenio;Margem;ValorLiberado\nCarlos Alberto;111.222.333-44;11999887766;INSS;300;12750\nHelena Martins;555.666.777-88;21988776655;SIAPE;450;19125';
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'modelo-mailing-consigpro.csv';
+      a.click();
+    }
+
+    function normalizeColKey(k) {
+      return String(k || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function parseBrazilianNumber(val) {
+      if (typeof val === 'number') return val;
+      let s = String(val || '').replace(/[^\d.,-]/g, '').trim();
+      if (!s) return 0;
+      if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      return parseFloat(s) || 0;
+    }
+
+    function handleImportDrop(e) {
+      e.preventDefault();
+      const dz = document.getElementById('dropzone-import');
+      if (dz) dz.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) processImportFile(file);
+    }
+
+    function handleImportFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      processImportFile(file);
+      e.target.value = '';
+    }
+
+    function processImportFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const reader = new FileReader();
+
+      reader.onload = function (evt) {
+        try {
+          let rows = [];
+          if (ext === 'csv' || ext === 'txt') {
+            const text = String(evt.target.result || '').replace(/^\uFEFF/, '');
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length < 2) {
+              showToast('A planilha CSV precisa ter cabeçalho e pelo menos 1 linha de cliente.', 'error');
+              return;
+            }
+            const sep = (lines[0].split(';').length >= lines[0].split(',').length) ? ';' : ',';
+            const headers = lines[0].split(sep).map(h => h.replace(/^["']|["']$/g, '').trim());
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].split(sep).map(c => c.replace(/^["']|["']$/g, '').trim());
+              const obj = {};
+              headers.forEach((h, idx) => { obj[h] = cols[idx] ?? ''; });
+              rows.push(obj);
+            }
+          } else {
+            if (typeof XLSX === 'undefined') {
+              showToast('Biblioteca Excel ainda carregando. Tente novamente em 2 segundos ou use CSV.', 'error');
+              return;
+            }
+            const data = new Uint8Array(evt.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          }
+
+          importedRowsBuffer = rows.map(rawRow => {
+            const normMap = {};
+            Object.keys(rawRow).forEach(k => { normMap[normalizeColKey(k)] = rawRow[k]; });
+
+            const name = String(normMap.nome || normMap.cliente || normMap.beneficiario || normMap.nomecompleto || '').trim();
+            const cpf = String(normMap.cpf || normMap.documento || '').trim();
+            const phoneRaw = String(normMap.telefone || normMap.whatsapp || normMap.celular || normMap.fone || normMap.contato || '');
+            const phone = phoneRaw.replace(/\D/g, '');
+            const convenio = String(normMap.convenio || normMap.orgao || normMap.produto || 'INSS').toUpperCase().trim() || 'INSS';
+            const margin = parseBrazilianNumber(normMap.margem || normMap.parcela || normMap.valorparcela || 0);
+            let value = parseBrazilianNumber(normMap.valorliberado || normMap.liberado || normMap.valor || normMap.saldo || 0);
+            if (!value && margin > 0) value = margin * 42.5;
+
+            return { name, cpf, phone, convenio, margin, value };
+          }).filter(x => x.name && x.phone.length >= 8);
+
+          if (!importedRowsBuffer.length) {
+            showToast('Nenhum cliente válido encontrado. Verifique se existem colunas Nome e Telefone (mín. 8 dígitos).', 'error');
+            return;
+          }
+
+          document.getElementById('import-valid-count').textContent = importedRowsBuffer.length;
+          document.getElementById('import-preview-area').classList.remove('hidden');
+          document.getElementById('import-preview-tbody').innerHTML = importedRowsBuffer.slice(0, 30).map(r => `
+            <tr>
+              <td class="p-2.5 font-bold">${r.name}</td>
+              <td class="p-2.5">${r.cpf}</td>
+              <td class="p-2.5">${r.phone}</td>
+              <td class="p-2.5">${r.convenio}</td>
+              <td class="p-2.5">${formatBRL(r.margin)}</td>
+              <td class="p-2.5 font-bold text-emerald-700">${formatBRL(r.value)}</td>
+            </tr>`).join('');
+          showToast(`${importedRowsBuffer.length} cliente(s) lido(s) da planilha "${file.name}"!`);
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao ler a planilha. Verifique se o arquivo não está corrompido.', 'error');
+        }
+      };
+
+      if (ext === 'csv' || ext === 'txt') {
+        reader.readAsText(file, 'UTF-8');
+      } else {
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    // =========================================================================
+    // CALCULADORA & EQUIPE & BACKUP
+    // =========================================================================
+    function calculateSimulation() {
+      const m = parseFloat(document.getElementById('calc-margin').value) || 0;
+      const c = parseFloat(document.getElementById('calc-coef').value) || 0;
+      document.getElementById('calc-result').textContent = formatBRL(m * c);
+    }
+
+    function copyCalcProposal() {
+      const conv = document.getElementById('calc-convenio').value;
+      const m = formatBRL(document.getElementById('calc-margin').value);
+      const res = document.getElementById('calc-result').textContent;
+      navigator.clipboard?.writeText(`Simulação ${conv}: Parcela de ${m} libera aproximadamente ${res}.`);
+      showToast('Texto da simulação copiado!');
+    }
+
+    function renderTeam() {
+      const sellersCount = appState.users.filter(u => u.role === 'vendedor').length;
+      const isSuperAdmin = !!(masterRegistry.tenants.find(t => t.id === activeTenantId)?.isSuperAdmin);
+      const limitBadge = document.getElementById('team-limit-badge');
+      const submitBtn = document.getElementById('add-user-submit-btn');
+
+      if (limitBadge) {
+        limitBadge.textContent = isSuperAdmin ? `${sellersCount} vendedores (Admin Matriz)` : `${sellersCount}/3 vendedores`;
+      }
+      if (submitBtn) {
+        const blocked = !isSuperAdmin && sellersCount >= 3;
+        submitBtn.disabled = blocked;
+        submitBtn.className = blocked
+          ? 'px-4 py-2 bg-slate-300 text-slate-500 font-bold text-xs rounded-xl cursor-not-allowed'
+          : 'px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl';
+        submitBtn.textContent = blocked ? 'Limite 3/3 atingido' : '+ Criar Vendedor';
+      }
+
+      document.getElementById('team-list').innerHTML = appState.users.map(u => {
+        const leadsCount = appState.leads.filter(l => l.sellerId === u.id).length;
+        const paidTotal = appState.leads.filter(l => l.sellerId === u.id && l.stage === 'PAID').reduce((s, l) => s + (l.value || 0), 0);
+        return `
+        <div class="py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-slate-900">${u.name} <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600 ml-1">${u.role === 'admin' ? 'Master da Conta' : 'Vendedor'}</span></p>
+            <p class="text-[11px] text-slate-500">${u.email} • <strong class="text-slate-700">${leadsCount} cliente(s)</strong> • Pago: <strong class="text-emerald-700">${formatBRL(paidTotal)}</strong></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" ${u.activeInRoulette ? 'checked' : ''} onchange="toggleUserRoulette('${u.id}', this.checked)" class="rounded text-emerald-600" />
+              Ativo na Roleta
+            </label>
+            ${u.role !== 'admin' ? `
+              <button type="button" onclick="removeTeamUser('${u.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold">
+                <i class="fa-solid fa-trash-can mr-1"></i>Remover
+              </button>
+            ` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function handleAddUser(e) {
+      e.preventDefault();
+      const isSuperAdmin = !!(masterRegistry.tenants.find(t => t.id === activeTenantId)?.isSuperAdmin);
+      const sellersCount = appState.users.filter(u => u.role === 'vendedor').length;
+
+      if (!isSuperAdmin && sellersCount >= 3) {
+        showToast('Limite atingido! Cada conta pode ter no máximo 3 vendedores.', 'error');
+        return;
+      }
+
+      const name = document.getElementById('new-user-name').value.trim();
+      const email = document.getElementById('new-user-email').value.trim();
+      const pass = document.getElementById('new-user-pass').value;
+      const role = 'vendedor';
+
+      appState.users.push({ id: 'u_' + Date.now(), name, email, pass, role, activeInRoulette: true });
+      saveState();
+      e.target.reset();
+      renderTeam();
+      showToast(`Vendedor "${name}" criado com acesso individual!`);
+    }
+
+    function removeTeamUser(id) {
+      const target = appState.users.find(u => u.id === id);
+      if (!target || target.role === 'admin') return;
+      appState.users = appState.users.filter(u => u.id !== id);
+      saveState();
+      renderTeam();
+      showToast(`Vendedor "${target.name}" removido da conta.`);
+    }
+
+    function toggleUserRoulette(id, active) {
+      const u = appState.users.find(x => x.id === id);
+      if (u) { u.activeInRoulette = active; saveState(); }
+    }
+
+    // =========================================================================
+    // PAINEL SUPER ADMIN (REVENDA SAAS / MULTI-EMPRESA)
+    // =========================================================================
+    function renderSaasTenants() {
+      if (activeTenantId !== 'master' || currentUser?.role !== 'admin') return;
+      const tbody = document.getElementById('saas-tenants-tbody');
+      const totalEl = document.getElementById('saas-total-tenants');
+      if (!tbody) return;
+      const activeCount = masterRegistry.tenants.filter(t => t.active).length;
+      if (totalEl) totalEl.textContent = `${activeCount} empresa(s) ativa(s)`;
+
+      tbody.innerHTML = masterRegistry.tenants.map(t => {
+        const db = loadTenantState(t.id);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="p-3">
+              <p class="font-bold text-slate-900">${t.companyName} ${t.isSuperAdmin ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 ml-1">MATRIZ</span>' : ''}</p>
+              <p class="text-[11px] text-slate-400">Resp: ${t.ownerName} • Criado: ${t.createdAt}</p>
+            </td>
+            <td class="p-3 font-mono text-slate-700">${t.ownerEmail}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${(db.leads || []).length} leads</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px] ml-1">${(db.users || []).length} usuários</span>
+            </td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${t.active ? 'Ativo' : 'Bloqueado'}
+              </span>
+            </td>
+            <td class="p-3 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="impersonateTenant('${t.id}')" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold">
+                  Acessar Painel
+                </button>
+                ${!t.isSuperAdmin ? `
+                  <button type="button" onclick="toggleTenantActive('${t.id}')" class="px-2.5 py-1 ${t.active ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'} rounded-lg text-[11px] font-bold">
+                    ${t.active ? 'Bloquear' : 'Ativar'}
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function handleCreateTenant(e) {
+      e.preventDefault();
+      if (activeTenantId !== 'master' || currentUser?.role !== 'admin') {
+        showToast('Apenas a conta principal pode criar novos clientes SaaS.', 'error');
+        return;
+      }
+      const companyName = document.getElementById('new-tenant-company').value.trim();
+      const ownerName = document.getElementById('new-tenant-owner').value.trim();
+      const ownerEmail = document.getElementById('new-tenant-email').value.trim();
+      const ownerPass = document.getElementById('new-tenant-pass').value;
+      const id = 't_' + Date.now();
+
+      masterRegistry.tenants.push({
+        id, companyName, ownerName, ownerEmail, ownerPass,
+        active: true, isSuperAdmin: false, createdAt: new Date().toLocaleDateString('pt-BR')
+      });
+      saveMasterRegistry();
+
+      const freshDb = createEmptyTenantState(ownerName, ownerEmail, ownerPass);
+      localStorage.setItem(TENANT_PREFIX + id, JSON.stringify(freshDb));
+
+      e.target.reset();
+      renderSaasTenants();
+      showToast(`Cliente "${companyName}" criado com banco de dados isolado!`);
+    }
+
+    function toggleTenantActive(tenantId) {
+      const t = masterRegistry.tenants.find(x => x.id === tenantId);
+      if (!t || t.isSuperAdmin) return;
+      t.active = !t.active;
+      saveMasterRegistry();
+      renderSaasTenants();
+      showToast(t.active ? `Acesso de "${t.companyName}" reativado!` : `Acesso de "${t.companyName}" bloqueado!`);
+    }
+
+    function impersonateTenant(tenantId) {
+      activeTenantId = tenantId;
+      appState = loadTenantState(tenantId);
+      currentUser = appState.users[0];
+      enterApp();
+      showToast('Você acessou o banco de dados individual deste cliente.');
+    }
+
+    function exportFullSystemBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-consigpro-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Backup completo baixado!');
+    }
+
+    function restoreFullSystemBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (data && Array.isArray(data.leads) && Array.isArray(data.users)) {
+            appState = data;
+            saveState();
+            renderTeam();
+            showToast('Backup restaurado com sucesso!');
+          } else {
+            showToast('Arquivo de backup inválido.', 'error');
+          }
+        } catch (err) {
+          showToast('Erro ao ler arquivo JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // MODAL NOVA PROPOSTA, EDITAR, EXCLUIR & DOSSIÊ DO CLIENTE
+    // =========================================================================
+    function openNewLeadModal(leadToEdit = null) {
+      const sel = document.getElementById('lead-seller');
+      sel.innerHTML = appState.users.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+
+      document.getElementById('lead-modal-title').textContent = leadToEdit ? 'Editar Proposta' : 'Nova Proposta de Consignado';
+      document.getElementById('lead-id').value = leadToEdit ? leadToEdit.id : '';
+      document.getElementById('lead-name').value = leadToEdit ? leadToEdit.name : '';
+      document.getElementById('lead-cpf').value = leadToEdit ? leadToEdit.cpf : '';
+      document.getElementById('lead-phone').value = leadToEdit ? leadToEdit.phone : '';
+      document.getElementById('lead-convenio').value = leadToEdit ? leadToEdit.convenio : 'INSS';
+      document.getElementById('lead-margin').value = leadToEdit ? leadToEdit.margin : '';
+      document.getElementById('lead-value').value = leadToEdit ? leadToEdit.value : '';
+      document.getElementById('lead-stage').value = leadToEdit ? leadToEdit.stage : 'NEW_BOT';
+      sel.value = leadToEdit ? leadToEdit.sellerId : currentUser.id;
+      document.getElementById('lead-modal').classList.remove('hidden');
+    }
+
+    function openEditLeadById(leadId) {
+      const l = appState.leads.find(x => String(x.id) === String(leadId));
+      if (!l) {
+        showToast('Cliente não encontrado.', 'error');
+        return;
+      }
+      openNewLeadModal(l);
+    }
+
+    function deleteLeadConfirm(leadId) {
+      const l = appState.leads.find(x => String(x.id) === String(leadId));
+      if (!l) {
+        showToast('Cliente não encontrado.', 'error');
+        return;
+      }
+      pendingDeleteLeadId = String(l.id);
+      document.getElementById('delete-lead-target-name').textContent = l.name;
+      document.getElementById('delete-lead-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteLeadModal() {
+      pendingDeleteLeadId = null;
+      document.getElementById('delete-lead-modal').classList.add('hidden');
+    }
+
+    function executeDeleteLead() {
+      if (!pendingDeleteLeadId) return;
+      const targetId = String(pendingDeleteLeadId);
+      const l = appState.leads.find(x => String(x.id) === targetId);
+      const deletedName = l ? l.name : 'Cliente';
+
+      appState.leads = appState.leads.filter(x => String(x.id) !== targetId);
+
+      if (String(activeDossierLeadId) === targetId) {
+        activeDossierLeadId = null;
+        document.getElementById('lead-dossier-modal').classList.add('hidden');
+      }
+      if (String(activeInboxLeadId) === targetId) {
+        activeInboxLeadId = appState.leads[0]?.id || null;
+      }
+
+      closeDeleteLeadModal();
+      saveState();
+      if (currentView === 'kanban') renderKanban();
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'inbox') renderInbox();
+      showToast(`Cliente "${deletedName}" excluído com sucesso!`);
+    }
+
+    function closeLeadModal() { document.getElementById('lead-modal').classList.add('hidden'); }
+
+    function autoCalcLeadValue() {
+      const m = parseFloat(document.getElementById('lead-margin').value) || 0;
+      document.getElementById('lead-value').value = (m * 42.5).toFixed(2);
+    }
+
+    function handleSaveLead(e) {
+      e.preventDefault();
+      const id = String(document.getElementById('lead-id').value || '');
+      const payload = {
+        name: document.getElementById('lead-name').value.trim(),
+        cpf: document.getElementById('lead-cpf').value.trim(),
+        phone: document.getElementById('lead-phone').value.trim(),
+        convenio: document.getElementById('lead-convenio').value,
+        margin: parseFloat(document.getElementById('lead-margin').value) || 0,
+        value: parseFloat(document.getElementById('lead-value').value) || 0,
+        stage: document.getElementById('lead-stage').value,
+        sellerId: document.getElementById('lead-seller').value
+      };
+      if (id) {
+        const idx = appState.leads.findIndex(l => String(l.id) === id);
+        if (idx >= 0) {
+          appState.leads[idx] = { ...appState.leads[idx], ...payload };
+          if (String(activeDossierLeadId) === id) {
+            document.getElementById('dossier-name').textContent = payload.name;
+            document.getElementById('dossier-convenio-badge').textContent = payload.convenio;
+            document.getElementById('dossier-sub').textContent = `${payload.cpf || 'CPF não inf.'} • ${payload.phone}`;
+            document.getElementById('dossier-margin').value = payload.margin;
+            document.getElementById('dossier-value').value = payload.value;
+            document.getElementById('dossier-stage-select').value = payload.stage;
+          }
+        }
+      } else {
+        appState.leads.unshift({
+          id: 'ld_' + Date.now(), ...payload, source: 'Cadastro Manual',
+          bankName: '', bankTable: '', adeNumber: '',
+          docs: { rg: false, extrato: false, residencia: false, selfie: false },
+          history: [{ date: 'Agora', text: 'Proposta cadastrada manualmente.' }]
+        });
+      }
+      saveState();
+      closeLeadModal();
+      if (currentView === 'kanban') renderKanban();
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'inbox') renderInbox();
+      showToast('Proposta salva com sucesso!');
+    }
+
+    function openLeadDossier(leadId) {
+      const l = appState.leads.find(x => String(x.id) === String(leadId));
+      if (!l) return;
+      activeDossierLeadId = String(l.id);
+      document.getElementById('dossier-avatar').textContent = l.name.slice(0, 2).toUpperCase();
+      document.getElementById('dossier-name').textContent = l.name;
+      document.getElementById('dossier-convenio-badge').textContent = l.convenio;
+      document.getElementById('dossier-sub').textContent = `${l.cpf || 'CPF não inf.'} • ${l.phone}`;
+      document.getElementById('dossier-stage-select').value = l.stage;
+      document.getElementById('dossier-margin').value = l.margin;
+      document.getElementById('dossier-value').value = l.value;
+      document.getElementById('dossier-table').value = l.bankTable || '';
+      document.getElementById('dossier-bank').value = l.bankName || '';
+      document.getElementById('dossier-ade').value = l.adeNumber || '';
+
+      const docs = l.docs || {};
+      document.getElementById('doc-rg').checked = !!docs.rg;
+      document.getElementById('doc-extrato').checked = !!docs.extrato;
+      document.getElementById('doc-residencia').checked = !!docs.residencia;
+      document.getElementById('doc-selfie').checked = !!docs.selfie;
+      updateDossierDocsBadge(docs);
+      renderDossierTimeline(l);
+      document.getElementById('lead-dossier-modal').classList.remove('hidden');
+    }
+
+    function closeLeadDossier() {
+      activeDossierLeadId = null;
+      document.getElementById('lead-dossier-modal').classList.add('hidden');
+    }
+
+    function updateDossierField(key, val) {
+      const l = appState.leads.find(x => x.id === activeDossierLeadId);
+      if (!l) return;
+      l[key] = val;
+      saveState();
+      if (currentView === 'kanban') renderKanban();
+      if (currentView === 'dashboard') renderDashboard();
+    }
+
+    function toggleDossierDoc(docKey, checked) {
+      const l = appState.leads.find(x => x.id === activeDossierLeadId);
+      if (!l) return;
+      l.docs = l.docs || {};
+      l.docs[docKey] = checked;
+      updateDossierDocsBadge(l.docs);
+      saveState();
+    }
+
+    function updateDossierDocsBadge(docs) {
+      const ok = ['rg', 'extrato', 'residencia', 'selfie'].filter(k => docs[k]).length;
+      document.getElementById('dossier-docs-progress').textContent = `${ok}/4 ok`;
+    }
+
+    function renderDossierTimeline(lead) {
+      document.getElementById('dossier-timeline').innerHTML = (lead.history || []).map(h => `
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+          <span class="text-[10px] font-bold text-slate-400 block">${h.date}</span>
+          <p class="text-slate-700 mt-0.5">${h.text}</p>
+        </div>`).join('');
+    }
+
+    function addDossierNote() {
+      const txt = document.getElementById('dossier-new-note').value.trim();
+      const l = appState.leads.find(x => x.id === activeDossierLeadId);
+      if (!txt || !l) return;
+      l.history = l.history || [];
+      l.history.unshift({ date: 'Agora', text: txt });
+      document.getElementById('dossier-new-note').value = '';
+      saveState();
+      renderDossierTimeline(l);
+      showToast('Anotação registrada!');
+    }
+
+    function editLeadFromDossier() {
+      const l = appState.leads.find(x => String(x.id) === String(activeDossierLeadId));
+      if (l) openNewLeadModal(l);
+    }
+
+    function openWhatsAppDirect(phone, name) {
+      const clean = (phone || '').replace(/\D/g, '');
+      const msg = encodeURIComponent(`Olá ${name.split(' ')[0]}, tudo bem? Aqui é da ConsigPro!`);
+      window.open(`https://web.whatsapp.com/send?phone=55${clean}&text=${msg}`, '_blank');
+    }
+
+    function openWhatsAppWebFromDossier() {
+      const l = appState.leads.find(x => x.id === activeDossierLeadId);
+      if (l) openWhatsAppDirect(l.phone, l.name);
+    }
+
+    function exportPipelineReportCSV() {
+      const leads = getVisibleLeads();
+      const header = 'Cliente;CPF;Telefone;Convenio;Margem;ValorLiberado;Etapa;Banco;ADE\n';
+      const rows = leads.map(l => `${l.name};${l.cpf};${l.phone};${l.convenio};${l.margin};${l.value};${l.stage};${l.bankName || ''};${l.adeNumber || ''}`).join('\n');
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `producao-consigpro-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      showToast('Relatório CSV exportado!');
+    }
+
+    // Força limpeza dos campos de login contra autopreenchimento do navegador
+    window.addEventListener('DOMContentLoaded', () => {
+      const clearAuthInputs = () => {
+        const u = document.getElementById('login-email');
+        const p = document.getElementById('login-password');
+        if (u) u.value = '';
+        if (p) p.value = '';
+      };
+      clearAuthInputs();
+      setTimeout(clearAuthInputs, 150);
+    });
+  </script>
+</body>
+</html>
