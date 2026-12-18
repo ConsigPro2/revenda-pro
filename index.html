@@ -2535,6 +2535,57 @@
       }
     }
 
+    function commitImportedLeads(goToCampaigns = false) {
+      if (!importedRowsBuffer.length) {
+        showToast('Nenhum cliente carregado para salvar. Importe uma planilha primeiro.', 'error');
+        return;
+      }
+
+      const useRoulette = document.getElementById('import-use-roulette')?.checked;
+      let addedCount = 0;
+
+      importedRowsBuffer.forEach((row) => {
+        const sellerId = useRoulette ? getNextRouletteSellerId() : (currentUser?.id || appState.users[0]?.id || 'u_admin');
+        appState.leads.unshift({
+          id: 'ld_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+          name: row.name,
+          cpf: row.cpf || '',
+          phone: row.phone,
+          convenio: row.convenio || 'INSS',
+          margin: Number(row.margin) || 0,
+          value: Number(row.value) || ((Number(row.margin) || 0) * 42.5),
+          stage: 'NEW_BOT',
+          sellerId,
+          source: 'Mailing Importado',
+          bankName: '',
+          bankTable: '',
+          adeNumber: '',
+          botPaused: false,
+          docs: { rg: false, extrato: false, residencia: false, selfie: false },
+          chatMessages: [],
+          history: [{ date: 'Agora', text: 'Importado via planilha de mailing.' }]
+        });
+        addedCount++;
+      });
+
+      saveState();
+      importedRowsBuffer = [];
+      document.getElementById('import-preview-area')?.classList.add('hidden');
+      const tbody = document.getElementById('import-preview-tbody');
+      if (tbody) tbody.innerHTML = '';
+
+      showToast(`${addedCount} cliente(s) salvo(s) no Funil Kanban com sucesso!`);
+
+      if (goToCampaigns) {
+        navigate('campaigns');
+        const audSel = document.getElementById('camp-audience');
+        if (audSel) audSel.value = 'NEW_BOT';
+        updateCampaignPreview();
+      } else {
+        navigate('kanban');
+      }
+    }
+
     // =========================================================================
     // CALCULADORA & EQUIPE & BACKUP
     // =========================================================================
